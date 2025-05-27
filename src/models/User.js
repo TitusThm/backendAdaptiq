@@ -1,6 +1,17 @@
 import mongoose from "mongoose";
 const {Schema} = mongoose;
 
+// Enum representing user experience levels
+const ExperienceLevel = {
+    BEGINNER: 'BEGINNER',
+    MEDIUM: 'MEDIUM',
+    ADVANCED: 'ADVANCED'
+};
+
+/**
+ * User schema definition.
+ * Represents the core user entity in the system.
+ */
 const userSchema = new Schema({
     firstName: {
         type: String,
@@ -17,9 +28,10 @@ const userSchema = new Schema({
         trim: true,
         lowercase: true,
     },
+    //Experience level enum
     experience: {
         type: String,
-        enum: ['BEGINNER', 'MEDIUM', 'ADVANCED'],
+        enum: Object.values(ExperienceLevel),
         required: true,
     },
     password_hash: {
@@ -33,22 +45,45 @@ const userSchema = new Schema({
     lastLogin: {
         type: Date,
         default: null,
-    }
-    ,
-    //Relations
-    authProviders: [{
-        type: Schema.Types.ObjectId,
-        ref: 'AuthProvider',
-        required: true
-    }],
+    },
+    //====Relationships====
+    //Linked auth providers (at least one is required)
+    authProviders: {
+        type: [{
+            type: Schema.Types.ObjectId,
+            ref: 'AuthProvider'
+        }],
+        validate: [array => array.length >= 1, 'User must have at least one auth provider']
+    },
+    //Linked subscription (required)
     subscription: {
         type: Schema.Types.ObjectId,
         ref: 'Subscription',
         required: true
+    },
+    //Achievements earned by the user
+    achievements: [{
+        type: Schema.Types.ObjectId,
+        ref: 'Achievement'
+    }],
+    //Linked profile picture (optional)
+    profilePicture: {
+        type: Schema.Types.ObjectId,
+        ref: 'ProfilePicture'
+    },
+    //Linked stripe payment details (optional)
+    stripePaymentDetails: {
+        type: Schema.Types.ObjectId,
+        ref: 'StripePaymentDetails'
+    },
+    //Current training plan (optional)
+    trainingPlan: {
+        type: Schema.Types.ObjectId,
+        ref: 'TrainingPlan'
     }
-
-
 });
 
+// Export both the model and enum for use in other parts of the application
+export const ExperienceLevels = ExperienceLevel;
 export default mongoose.model("User", userSchema);
 
