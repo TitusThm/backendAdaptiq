@@ -21,6 +21,59 @@ src/
 └── server.js         # Server entry point
 ```
 
+## Separation of Concerns: Services and Routes
+
+- **services/**: Contains business logic and data access functions. These are plain JavaScript functions (no Express code).
+- **routes/**: Contains Express routers. These files define HTTP endpoints and call the appropriate service functions.
+- **app.js**: Sets up the Express app and mounts the routers.
+
+### Example Usage
+
+**services/userService.js**
+```js
+// src/services/userService.js
+const User = require('../models/userModel');
+
+async function getAllUsers() {
+  return await User.find();
+}
+
+async function getUserById(id) {
+  return await User.findById(id);
+}
+
+module.exports = { getAllUsers, getUserById };
+```
+
+**routes/userRoutes.js**
+```js
+// src/routes/userRoutes.js
+const express = require('express');
+const router = express.Router();
+const userService = require('../services/userService');
+
+router.get('/', async (req, res) => {
+  const users = await userService.getAllUsers();
+  res.json(users);
+});
+
+router.get('/:id', async (req, res) => {
+  const user = await userService.getUserById(req.params.id);
+  if (user) res.json(user);
+  else res.status(404).json({ message: 'User not found' });
+});
+
+module.exports = router;
+```
+
+**app.js**
+```js
+const userRoutes = require('./routes/userRoutes');
+app.use('/api/users', userRoutes);
+```
+
+---
+
 ## Setup
 1. Install dependencies:
    ```bash
