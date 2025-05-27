@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { ActivityTypes, HeartRateZones } from "./TrainingSession.js";
 const { Schema } = mongoose;
 
+//Schema for a training plan
 const trainingPlanSchema = new Schema({
     type: {
         type: String,
@@ -20,40 +21,45 @@ const trainingPlanSchema = new Schema({
         type: Boolean,
         default: false
     },
-    intensity: {
-        type: String,
-        enum: Object.values(HeartRateZones),
-        required: true
-    },
     description: {
         type: String
     },
+    //Streak of consecutive days of fullfilling the plan
     streak: {
         type: Number,
         default: 0,
         min: 0
     },
-    // Relationships
-    trainingSessions: [{
-        type: Schema.Types.ObjectId,
-        ref: 'TrainingSession',
-        required: true
-    }],
+    // ===Relationships===
+    //Sessions that are part of the plan (at least one is required)
+    trainingSessions: {
+        type: [{
+            type: Schema.Types.ObjectId,
+            ref: 'TrainingSession'
+        }],
+        validate: [array => array.length >= 1, 'Training plan must have at least one training session']
+    },
+    //Link to the user who owns the plan (required)
     user: {
         type: Schema.Types.ObjectId,
         ref: 'User',
         required: true
     },
+    //Target goal for the plan (required)
     goal: {
         type: Schema.Types.ObjectId,
         ref: 'Goal',
         required: true
     },
-    answers: [{
-        type: Schema.Types.ObjectId,
-        ref: 'Answer',
-        required: true
-    }]
+    //Answers to the questionnaire that the user has answered (at least one is required)
+    answers: {
+        type: [{
+            type: Schema.Types.ObjectId,
+            ref: 'Answer'
+        }],
+        validate: [array => array.length >= 1, 'Training plan must have at least one answer']
+    }
 });
 
+//Export the model
 export default mongoose.model("TrainingPlan", trainingPlanSchema);

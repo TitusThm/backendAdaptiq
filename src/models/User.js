@@ -2,6 +2,17 @@ import mongoose from "mongoose";
 
 const {Schema} = mongoose;
 
+// Enum representing user experience levels
+const ExperienceLevel = {
+    BEGINNER: 'BEGINNER',
+    MEDIUM: 'MEDIUM',
+    ADVANCED: 'ADVANCED'
+};
+
+/**
+ * User schema definition.
+ * Represents the core user entity in the system.
+ */
 const userSchema = new Schema({
     firstName: {
         type: String,
@@ -18,10 +29,11 @@ const userSchema = new Schema({
         trim: true,
         lowercase: true,
     },
+    //Experience level enum
     experience: {
         type: String,
-        enum: ['BEGINNER', 'MEDIUM', 'ADVANCED'],
-        //required: true,
+        enum: Object.values(ExperienceLevel),
+        required: true,
     },
     password_hash: {
         type: String,
