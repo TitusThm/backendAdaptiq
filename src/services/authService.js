@@ -8,8 +8,11 @@ export const registerUserWithPassword = async ({ email, password }) => {
   try {
     // 1. Check for existing user
     const existingUser = await User.findOne({ email });
-    if (existingUser) throw new Error("User already exists");
-
+    if (existingUser) {
+      const error = new Error("User already exists");
+      error.code = "USER_ALREADY_EXISTS";
+      throw error;
+    }
     // 2. Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -50,7 +53,10 @@ export const registerUserWithPassword = async ({ email, password }) => {
       user: newUser,
     };
   } catch (err) {
-    throw new Error("Registration failed: " + err.message);
+    throw {
+      message: err.message || "Registration failed",
+      code: err.code || "REGISTRATION_FAILED",
+    };
   }
 };
 
