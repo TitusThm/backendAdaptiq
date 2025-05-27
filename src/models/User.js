@@ -48,12 +48,36 @@ const userSchema = new Schema({
         default: null,
     }
     ,
-    //Relations
-    authProviders: [{
+ //====Relationships====
+    //Linked auth providers (at least one is required)
+    authProviders: {
+        type: [{
+            type: Schema.Types.ObjectId,
+            ref: 'AuthProvider'
+        }],
+        validate: [array => array.length >= 1, 'User must have at least one auth provider']
+    },
+    //Achievements earned by the user
+    achievements: [{
         type: Schema.Types.ObjectId,
-        ref: 'AuthProvider',
-        required: false
+        ref: 'Achievement'
     }],
+    //Linked profile picture (optional)
+    profilePicture: {
+        type: Schema.Types.ObjectId,
+        ref: 'ProfilePicture'
+    },
+    //Linked stripe payment details (optional)
+    stripePaymentDetails: {
+        type: Schema.Types.ObjectId,
+        ref: 'StripePaymentDetails'
+    },
+    //Current training plan (optional)
+    trainingPlan: {
+        type: Schema.Types.ObjectId,
+        ref: 'TrainingPlan'
+    },
+    //Linked subscription (optional)
     subscription: {
         type: Schema.Types.ObjectId,
         ref: 'Subscription',
@@ -70,5 +94,8 @@ userSchema.methods.toJSON = function() {
     return obj;
 };
 
+// Export both the model and enum for use in other parts of the application
+export const ExperienceLevels = ExperienceLevel;
 export default mongoose.model("User", userSchema);
+
 
