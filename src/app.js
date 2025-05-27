@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const swaggerUi = require('swagger-ui-express');
 const YAML = require('yamljs');
 const path = require('path');
+const authRoutes = require('./routes/auth');
 require('dotenv').config();
 
 const app = express();
@@ -23,6 +24,9 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log('Connected to MongoDB'))
   .catch(err => console.error('MongoDB connection error:', err));
+
+// Routes
+app.use('/auth', authRoutes);
 
 // Basic route for testing
 app.get('/', (req, res) => {
