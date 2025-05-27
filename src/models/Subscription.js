@@ -21,7 +21,7 @@ const subscriptionSchema = new Schema({
     },
     endDate: {
         type: Date,
-        required: true
+        //required: true
     },
     //====Relationships====
     //Link to the user who owns the subscription (required), ensures one-to-one relationship

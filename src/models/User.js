@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+
 const {Schema} = mongoose;
 
 // Enum representing user experience levels
@@ -15,11 +16,11 @@ const ExperienceLevel = {
 const userSchema = new Schema({
     firstName: {
         type: String,
-        required: true,
+        required: false
     },
     lastName: {
         type: String,
-        required: true,
+        required: false
     },
     email: {
         type: String,
@@ -36,7 +37,7 @@ const userSchema = new Schema({
     },
     password_hash: {
         type: String,
-        required: true,
+        //required: true,
     },
     password_hash_createdAt: {
         type: Date,
@@ -45,45 +46,29 @@ const userSchema = new Schema({
     lastLogin: {
         type: Date,
         default: null,
-    },
-    //====Relationships====
-    //Linked auth providers (at least one is required)
-    authProviders: {
-        type: [{
-            type: Schema.Types.ObjectId,
-            ref: 'AuthProvider'
-        }],
-        validate: [array => array.length >= 1, 'User must have at least one auth provider']
-    },
-    //Linked subscription (required)
+    }
+    ,
+    //Relations
+    authProviders: [{
+        type: Schema.Types.ObjectId,
+        ref: 'AuthProvider',
+        required: false
+    }],
     subscription: {
         type: Schema.Types.ObjectId,
         ref: 'Subscription',
-        required: true
-    },
-    //Achievements earned by the user
-    achievements: [{
-        type: Schema.Types.ObjectId,
-        ref: 'Achievement'
-    }],
-    //Linked profile picture (optional)
-    profilePicture: {
-        type: Schema.Types.ObjectId,
-        ref: 'ProfilePicture'
-    },
-    //Linked stripe payment details (optional)
-    stripePaymentDetails: {
-        type: Schema.Types.ObjectId,
-        ref: 'StripePaymentDetails'
-    },
-    //Current training plan (optional)
-    trainingPlan: {
-        type: Schema.Types.ObjectId,
-        ref: 'TrainingPlan'
+        required: false
     }
+}, {
+    timestamps: true
 });
 
-// Export both the model and enum for use in other parts of the application
-export const ExperienceLevels = ExperienceLevel;
+// Remove sensitive data when converting to JSON
+userSchema.methods.toJSON = function() {
+    const obj = this.toObject();
+    delete obj.password;
+    return obj;
+};
+
 export default mongoose.model("User", userSchema);
 
