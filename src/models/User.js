@@ -1,101 +1,108 @@
 import mongoose from "mongoose";
 
-const {Schema} = mongoose;
+const { Schema } = mongoose;
 
 // Enum representing user experience levels
 const ExperienceLevel = {
-    BEGINNER: 'BEGINNER',
-    MEDIUM: 'MEDIUM',
-    ADVANCED: 'ADVANCED'
+  BEGINNER: "BEGINNER",
+  MEDIUM: "MEDIUM",
+  ADVANCED: "ADVANCED",
 };
 
 /**
  * User schema definition.
  * Represents the core user entity in the system.
  */
-const userSchema = new Schema({
+const userSchema = new Schema(
+  {
     firstName: {
-        type: String,
-        required: false
+      type: String,
+      required: false,
     },
     lastName: {
-        type: String,
-        required: false
+      type: String,
+      required: false,
     },
     email: {
-        type: String,
-        required: true,
-        unique: true,
-        trim: true,
-        lowercase: true,
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      lowercase: true,
     },
     //Experience level enum
     experience: {
-        type: String,
-        enum: Object.values(ExperienceLevel),
-        required: true,
+      type: String,
+      enum: Object.values(ExperienceLevel),
+      required: false,
     },
     password_hash: {
-        type: String,
-        //required: true,
+      type: String,
+      //required: true,
     },
     password_hash_createdAt: {
-        type: Date,
-        default: Date.now,
+      type: Date,
+      default: Date.now,
     },
     lastLogin: {
-        type: Date,
-        default: null,
-    }
-    ,
- //====Relationships====
+      type: Date,
+      default: null,
+    },
+    //====Relationships====
     //Linked auth providers (at least one is required)
     authProviders: {
-        type: [{
-            type: Schema.Types.ObjectId,
-            ref: 'AuthProvider'
-        }],
-        validate: [array => array.length >= 1, 'User must have at least one auth provider']
+      type: [
+        {
+          type: Schema.Types.ObjectId,
+          ref: "AuthProvider",
+        },
+      ],
+      validate: [
+        (array) => array.length >= 1,
+        "User must have at least one auth provider",
+      ],
     },
     //Achievements earned by the user
-    achievements: [{
+    achievements: [
+      {
         type: Schema.Types.ObjectId,
-        ref: 'Achievement'
-    }],
+        ref: "Achievement",
+      },
+    ],
     //Linked profile picture (optional)
     profilePicture: {
-        type: Schema.Types.ObjectId,
-        ref: 'ProfilePicture'
+      type: Schema.Types.ObjectId,
+      ref: "ProfilePicture",
     },
     //Linked stripe payment details (optional)
     stripePaymentDetails: {
-        type: Schema.Types.ObjectId,
-        ref: 'StripePaymentDetails'
+      type: Schema.Types.ObjectId,
+      ref: "StripePaymentDetails",
     },
     //Current training plan (optional)
     trainingPlan: {
-        type: Schema.Types.ObjectId,
-        ref: 'TrainingPlan'
+      type: Schema.Types.ObjectId,
+      ref: "TrainingPlan",
     },
     //Linked subscription (optional)
     subscription: {
-        type: Schema.Types.ObjectId,
-        ref: 'Subscription',
-        required: false
-    }
-}, {
-    timestamps: true
-});
+      type: Schema.Types.ObjectId,
+      ref: "Subscription",
+      required: false,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
 
 // Remove sensitive data when converting to JSON
-userSchema.methods.toJSON = function() {
-    const obj = this.toObject();
-    delete obj.password;
-    return obj;
+userSchema.methods.toJSON = function () {
+  const obj = this.toObject();
+  delete obj.password;
+  return obj;
 };
 
 // Export both the model and enum for use in other parts of the application
 export const ExperienceLevels = ExperienceLevel;
 export default mongoose.model("User", userSchema);
-
-
