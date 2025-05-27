@@ -22,8 +22,6 @@ export const registerUserWithPassword = async ({ email, password }) => {
       password_hash: hashedPassword,
     });
 
-    await newUser.save();
-
     // 4. Create Subscription referencing the user
     const subscription = await new Subscription({
       user: newUser._id,
@@ -40,6 +38,7 @@ export const registerUserWithPassword = async ({ email, password }) => {
     // 6. Update User with relations
     newUser.subscription = subscription._id;
     newUser.authProviders = [authProvider._id];
+
     await newUser.save();
 
     // 7. Create token
