@@ -23,6 +23,7 @@ services:
       - ./docs:/app/docs
       - ./package.json:/app/package.json
       - ./package-lock.json:/app/package-lock.json
+    command: npm run dev # run the app in development mode
 
 volumes:
   mongodb_data:
