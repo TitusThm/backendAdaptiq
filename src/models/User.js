@@ -1,14 +1,15 @@
 import mongoose from "mongoose";
+
 const {Schema} = mongoose;
 
 const userSchema = new Schema({
     firstName: {
         type: String,
-        required: true,
+        required: false
     },
     lastName: {
         type: String,
-        required: true,
+        required: false
     },
     email: {
         type: String,
@@ -20,11 +21,11 @@ const userSchema = new Schema({
     experience: {
         type: String,
         enum: ['BEGINNER', 'MEDIUM', 'ADVANCED'],
-        required: true,
+        //required: true,
     },
     password_hash: {
         type: String,
-        required: true,
+        //required: true,
     },
     password_hash_createdAt: {
         type: Date,
@@ -39,16 +40,23 @@ const userSchema = new Schema({
     authProviders: [{
         type: Schema.Types.ObjectId,
         ref: 'AuthProvider',
-        required: true
+        required: false
     }],
     subscription: {
         type: Schema.Types.ObjectId,
         ref: 'Subscription',
-        required: true
+        required: false
     }
-
-
+}, {
+    timestamps: true
 });
+
+// Remove sensitive data when converting to JSON
+userSchema.methods.toJSON = function() {
+    const obj = this.toObject();
+    delete obj.password;
+    return obj;
+};
 
 export default mongoose.model("User", userSchema);
 

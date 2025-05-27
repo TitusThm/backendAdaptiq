@@ -1,12 +1,9 @@
-const express = require('express');
+import express from 'express';
+import { loginWithPassword, registerWithPassword } from '../controllers/authController.js';
+
 const router = express.Router();
 
-router.post('/login', (req, res) => {
-  res.json({ message: 'Login successful' });
-});
+router.post('/login', loginWithPassword);
+router.post('/register', registerWithPassword);
 
-router.post('/register', (req, res) => {
-  res.json({ message: 'Register - -- ' });
-});
-
-module.exports = router;
+export default router;

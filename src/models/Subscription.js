@@ -18,7 +18,7 @@ const subscriptionSchema = new Schema({
     },
     endDate: {
         type: Date,
-        required: true
+        //required: true
     },
     user: {
         type: Schema.Types.ObjectId,
