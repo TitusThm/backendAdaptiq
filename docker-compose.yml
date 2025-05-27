@@ -19,8 +19,10 @@ services:
     depends_on:
       - mongodb
     volumes:
-      - .:/app
-      - /app/node_modules
+      - ./src:/app/src
+      - ./docs:/app/docs
+      - ./package.json:/app/package.json
+      - ./package-lock.json:/app/package-lock.json
 
 volumes:
   mongodb_data:
