@@ -19,6 +19,7 @@
     "yamljs": "^0.3.0"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "jest": "^29.7.0",
     "nodemon": "^3.0.3"
   }
