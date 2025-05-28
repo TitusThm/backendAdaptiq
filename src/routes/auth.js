@@ -1,28 +1,19 @@
 import express from "express";
 import {
   googleCallback,
-  loginWithPassword,
   registerWithPassword,
+  loginWithPassword,
+  googleLogin,
 } from "../controllers/authController.js";
-import passport from "passport";
-import "../config/passport.js";
+import { verifyToken } from "../middleware/verifyToken.js";
+import jwt from "jsonwebtoken";
 
 const router = express.Router();
 
+router.post("/register", registerWithPassword); // no passport used
 router.post("/login", loginWithPassword);
-router.post("/register", registerWithPassword);
 
-router.get(
-  "/google",
-  passport.authenticate("google", { scope: ["email", "profile"] })
-);
-router.get(
-  "/google/callback",
-  passport.authenticate("google", {
-    session: false,
-    failureRedirect: "/login",
-  }),
-  googleCallback
-);
+router.get("/google", googleLogin);
+router.get("/google/callback", googleCallback);
 
 export default router;

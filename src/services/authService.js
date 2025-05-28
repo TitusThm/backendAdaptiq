@@ -3,8 +3,6 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import Subscription from "../models/Subscription.js";
 import AuthProvider from "../models/AuthProvider.js";
-import passport from "passport";
-import GoogleStrategy from "passport-google-oauth20";
 
 export const registerUserWithPassword = async ({ email, password }) => {
   try {
@@ -68,9 +66,10 @@ export const loginUserWithPassword = async ({ email, password }) => {
     const user = await User.findOne({ email });
 
     if (!user) {
-      const error = new Error("User not found");
-      error.code = "USER_NOT_FOUND";
-      throw error;
+      throw {
+        message: "User not found",
+        code: "USER_NOT_FOUND",
+      };
     }
 
     // 2. Check if password is valid
@@ -78,25 +77,25 @@ export const loginUserWithPassword = async ({ email, password }) => {
     console.log("isPasswordValid", isPasswordValid);
 
     if (!isPasswordValid) {
-      const error = new Error("Invalid password");
-      error.code = "INVALID_CREDENTIALS";
-      throw error;
+      throw {
+        message: "Invalid password",
+        code: "INVALID_CREDENTIALS",
+      };
     }
-
-    // 3. Create a token
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-      expiresIn: "24h",
-    });
 
     return {
       message: "Login successful",
-      token,
       user: user,
     };
   } catch (err) {
+    // If it's already a formatted error, pass it through
+    if (err.code) {
+      throw err;
+    }
+    // Otherwise, format it
     throw {
-      message: err.message || "Server error",
-      code: err.code || "SERVER_ERROR",
+      message: err.message || "Authentication failed",
+      code: "AUTH_ERROR",
     };
   }
 };
