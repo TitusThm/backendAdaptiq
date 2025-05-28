@@ -8,6 +8,7 @@ import { dirname, join } from "path";
 import dotenv from "dotenv";
 import authRoutes from "./routes/auth.js";
 import passport from "passport";
+import { verifyToken } from "./middleware/verifyToken.js";
 
 dotenv.config();
 
@@ -30,6 +31,11 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Routes
 app.use("/auth", authRoutes);
+
+// Protected route
+app.get("/protected", verifyToken, (req, res) => {
+  res.json({ message: "This is a protected route", user: req.user });
+});
 
 // Database connection
 mongoose
