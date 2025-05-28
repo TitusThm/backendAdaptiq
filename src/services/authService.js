@@ -3,43 +3,37 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import Subscription from "../models/Subscription.js";
 import AuthProvider from "../models/AuthProvider.js";
+import { createUser } from "./userService.js";
 
 export const registerUserWithPassword = async ({ email, password }) => {
   try {
     // 1. Check for existing user
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      const error = new Error("User already exists");
-      error.code = "USER_ALREADY_EXISTS";
-      throw error;
+    console.log("registerUserWithPassword", email);
+
+    const user = await User.findOne({ email }).populate({
+      path: "authProviders", // <-- use the correct field name from your model
+      match: { provider: "PASSWORD" },
+    });
+
+    if (!user || !user.authProviders || user.authProviders.length === 0) {
+      throw {
+        message: "User not found or does not have PASSWORD auth provider",
+        code: "USER_NOT_FOUND",
+      };
     }
     // 2. Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // 3. Create User (initially without subscription/authProviders)
-    const newUser = new User({
+    const newUser = await createUser(
       email,
-      password_hash: hashedPassword,
-    });
-
-    // 4. Create Subscription referencing the user
-    const subscription = await new Subscription({
-      user: newUser._id,
-      type: "FREE",
-      startDate: new Date(),
-    }).save();
-
-    // 5. Create AuthProvider referencing the user
-    const authProvider = await new AuthProvider({
-      user: newUser._id,
-      provider: "PASSWORD",
-    }).save();
-
-    // 6. Update User with relations
-    newUser.subscription = subscription._id;
-    newUser.authProviders = [authProvider._id];
-
-    await newUser.save();
+      hashedPassword,
+      "",
+      null,
+      null,
+      null,
+      "PASSWORD"
+    );
 
     // 7. Create token
     const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET, {
@@ -59,21 +53,27 @@ export const registerUserWithPassword = async ({ email, password }) => {
   }
 };
 
-export const loginUserWithPassword = async ({ email, password }) => {
+export const loginUserWithPassword = async ({ email }) => {
   try {
     // 1. Check if user exists
     console.log("loginUserWithPassword", email, password);
-    const user = await User.findOne({ email });
 
-    if (!user) {
+    const user = await User.findOne({ email }).populate({
+      path: "authProviders", // <-- use the correct field name from your model
+      match: { provider: "PASSWORD" },
+    });
+
+    if (!user || !user.authProviders || user.authProviders.length === 0) {
       throw {
-        message: "User not found",
+        message: "User not found or does not have PASSWORD auth provider",
         code: "USER_NOT_FOUND",
       };
     }
 
     // 2. Check if password is valid
     const isPasswordValid = await bcrypt.compare(password, user.password_hash);
+    console.log("password", password);
+    console.log("user.password_hash", user.password_hash);
     console.log("isPasswordValid", isPasswordValid);
 
     if (!isPasswordValid) {
