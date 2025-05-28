@@ -8,11 +8,18 @@ import { createUser } from "./userService.js";
 export const registerUserWithPassword = async ({ email, password }) => {
   try {
     // 1. Check for existing user
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      const error = new Error("User already exists");
-      error.code = "USER_ALREADY_EXISTS";
-      throw error;
+    console.log("registerUserWithPassword", email);
+
+    const user = await User.findOne({ email }).populate({
+      path: "authProviders", // <-- use the correct field name from your model
+      match: { provider: "PASSWORD" },
+    });
+
+    if (!user || !user.authProviders || user.authProviders.length === 0) {
+      throw {
+        message: "User not found or does not have PASSWORD auth provider",
+        code: "USER_NOT_FOUND",
+      };
     }
     // 2. Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -46,7 +53,7 @@ export const registerUserWithPassword = async ({ email, password }) => {
   }
 };
 
-export const loginUserWithPassword = async ({ email, password }) => {
+export const loginUserWithPassword = async ({ email }) => {
   try {
     // 1. Check if user exists
     console.log("loginUserWithPassword", email, password);
