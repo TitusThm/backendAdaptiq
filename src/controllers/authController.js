@@ -36,8 +36,6 @@ export const loginWithPassword = async (req, res) => {
       { expiresIn: "24h" }
     );
 
-    console.log("NEW TOKEN in login:", token);
-
     res.status(200).json({
       message: "Login successful",
       token,

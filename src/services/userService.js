@@ -4,6 +4,7 @@ import User from "../models/User.js";
 
 export const createUser = async (
   email,
+  password_hash = null,
   firstName = "",
   lastName = "",
   accessToken = null,
@@ -16,6 +17,7 @@ export const createUser = async (
   if (!user) {
     user = new User({
       email,
+      password_hash,
       firstName,
       lastName,
     });
