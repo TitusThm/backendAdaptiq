@@ -1,9 +1,49 @@
 import answerService from '../services/answerService.js';
 
 /**
+ * Controller for handling questionnaire-related HTTP endpoints
+ * 
+ * This controller manages the submission and retrieval of fitness questionnaire answers.
+ * The questionnaire is a key component of the application that:
+ * 1. Gathers user fitness information
+ * 2. Determines user goals and preferences
+ * 3. Helps create personalized training plans
+ * 
+ * The questionnaire flow includes questions about:
+ * - Current fitness status
+ * - Workout frequency
+ * - Special events (marathons, competitions)
+ * - Health issues or limitations
+ * - Sports preferences
+ * - Strava integration preferences
+ */
+
+/**
  * Submit multiple answers for a questionnaire
+ * 
+ * Endpoint: POST /api/answers
+ * 
+ * Request body format:
+ * {
+ *   "answers": [
+ *     {
+ *       "question": "fitnessStatus",
+ *       "answer": "beginner",
+ *       "trainingPlan": "trainingPlanId"
+ *     },
+ *     {
+ *       "question": "workoutFrequency",
+ *       "answer": "3-4",
+ *       "trainingPlan": "trainingPlanId"
+ *     }
+ *     // ... more answers
+ *   ]
+ * }
+ * 
  * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body containing answers array
  * @param {Object} res - Express response object
+ * @returns {Object} JSON response with created answers or error message
  */
 export async function submitAnswers(req, res) {
   try {
@@ -26,8 +66,19 @@ export async function submitAnswers(req, res) {
 
 /**
  * Get all answers for a specific training plan
+ * 
+ * Endpoint: GET /api/answers?trainingPlanId=:id
+ * 
+ * Used to:
+ * - Review questionnaire responses
+ * - Load previous answers for editing
+ * - Analyze user preferences for training plan adjustments
+ * 
  * @param {Object} req - Express request object
+ * @param {Object} req.query - Query parameters
+ * @param {string} req.query.trainingPlanId - ID of the training plan to fetch answers for
  * @param {Object} res - Express response object
+ * @returns {Object} JSON response with answers or error message
  */
 export async function getTrainingPlanAnswers(req, res) {
   try {
