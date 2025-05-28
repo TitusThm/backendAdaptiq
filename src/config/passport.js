@@ -1,0 +1,79 @@
+import passport from "passport";
+import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+import { Strategy as LocalStrategy } from "passport-local";
+import { createUser } from "../services/userService.js";
+import dotenv from "dotenv";
+import { loginUserWithPassword } from "../services/authService.js";
+
+dotenv.config();
+
+// Google Strategy
+passport.use(
+  new GoogleStrategy(
+    {
+      clientID: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      callbackURL: "http://localhost:3000/auth/google/callback",
+    },
+    async (accessToken, refreshToken, profile, done) => {
+      try {
+        const email = profile.emails[0].value;
+        const firstName = profile.name.givenName;
+        const lastName = profile.name.familyName;
+        const providerId = profile.id; // Google ID
+        const provider = "GOOGLE"; // The provider name
+
+        // Use the createUser function to create a new user or return an existing one
+        const user = await createUser(
+          email,
+          firstName,
+          lastName,
+          accessToken,
+          refreshToken,
+          providerId,
+          provider
+        );
+
+        done(null, user);
+      } catch (err) {
+        done(err, null);
+      }
+    }
+  )
+);
+
+// Password Strategy
+passport.use(
+  new LocalStrategy(
+    {
+      usernameField: "email",
+      passwordField: "password",
+      session: false, // Disable session since we're using JWT
+    },
+    async (email, password, done, info) => {
+      console.log("LocalStrategy: attempting login for", email);
+
+      try {
+        const result = await loginUserWithPassword({ email, password });
+        console.log("result", result);
+
+        if (!result || !result.user) {
+          return done(null, false, {
+            message: "Invalid credentials",
+            code: "INVALID_CREDENTIALS",
+          });
+        }
+
+        return done(null, result);
+      } catch (err) {
+        console.log("LocalStrategy error:", err);
+        // Ensure we always return a valid error object
+        const errorInfo = {
+          message: err?.message || "Authentication failed",
+          code: err?.code || "AUTH_ERROR",
+        };
+        return done(null, false, errorInfo);
+      }
+    }
+  )
+);
