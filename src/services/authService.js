@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import Subscription from "../models/Subscription.js";
 import AuthProvider from "../models/AuthProvider.js";
+import passport from "passport";
+import GoogleStrategy from "passport-google-oauth20";
 
 export const registerUserWithPassword = async ({ email, password }) => {
   try {
