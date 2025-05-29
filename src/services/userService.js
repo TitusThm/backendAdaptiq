@@ -12,7 +12,10 @@ export const createUser = async (
   provider_id = null,
   provider = "PASSWORD"
 ) => {
-  let user = await User.findOne({ email });
+  let user = await User.findOne({ email }).populate({
+    path: "authProviders", // <-- use the correct field name from your model
+    match: { provider: provider },
+  });
 
   if (!user) {
     user = new User({
@@ -40,6 +43,23 @@ export const createUser = async (
     user.authProviders = [authProvider._id];
 
     await user.save();
+  }
+
+  return user;
+};
+
+export const getUserByProvider = async (email, provider) => {
+  console.log("getUserByProvider", email, provider);
+  const user = await User.findOne({ email }).populate({
+    path: "authProviders", // <-- use the correct field name from your model
+    match: { provider: provider },
+  });
+
+  if (!user || !user.authProviders || user.authProviders.length === 0) {
+    throw {
+      message: "User not found or does not have PASSWORD auth provider",
+      code: "USER_NOT_FOUND",
+    };
   }
 
   return user;

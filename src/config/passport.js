@@ -23,6 +23,7 @@ passport.use(
         const providerId = profile.id; // Google ID
         const provider = "GOOGLE"; // The provider name
 
+        console.log("profile", profile);
         // Use the createUser function to create a new user or return an existing one
         const user = await createUser(
           email,
@@ -33,6 +34,8 @@ passport.use(
           providerId,
           provider
         );
+
+        console.log("user", user);
 
         done(null, user);
       } catch (err) {

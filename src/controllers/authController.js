@@ -9,9 +9,16 @@ import "../config/passport.js";
 // HTTP POST /auth/register
 export const registerWithPassword = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, firstName, lastName, gender, age } = req.body;
     console.log("registerWithPassword", email, password);
-    const result = await registerUserWithPassword({ email, password });
+    const result = await registerUserWithPassword({
+      email,
+      password,
+      firstName,
+      lastName,
+      gender,
+      age,
+    });
     res.status(201).json({
       message: "User registered successfully",
       ...result,
@@ -30,7 +37,10 @@ export const loginWithPassword = async (req, res) => {
 
     const token = jwt.sign(
       {
-        id: result.user._id,
+        sub: result.user._id,
+        firstName: result.user.firstName,
+        lastName: result.user.lastName,
+        email: result.user.email,
       },
       process.env.JWT_SECRET,
       { expiresIn: "24h" }
@@ -56,9 +66,20 @@ export const googleCallback = (req, res) => {
     failureRedirect: "/login",
   })(req, res, () => {
     // Logic after successful Google authentication
-    const token = jwt.sign({ id: req.user._id }, process.env.JWT_SECRET, {
-      expiresIn: "24h",
-    });
+
+    console.log("req.user", req);
+    console.log("req.user.user", req.user.user);
+    console.log("req.user.firstName", req.user.firstName);
+    const token = jwt.sign(
+      {
+        sub: req.user.user._id,
+        firstName: req.user.firstName,
+        lastName: req.user.lastName,
+        email: req.user.email,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" }
+    );
     res.redirect(`http://localhost:5173/login?token=${token}`);
   });
 };
