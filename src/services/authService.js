@@ -5,21 +5,19 @@ import Subscription from "../models/Subscription.js";
 import AuthProvider from "../models/AuthProvider.js";
 import { createUser } from "./userService.js";
 
-export const registerUserWithPassword = async ({ email, password }) => {
+export const registerUserWithPassword = async ({
+  email,
+  password,
+  firstName,
+  lastName,
+}) => {
   try {
     // 1. Check for existing user
-    console.log("registerUserWithPassword", email);
-
-    const user = await User.findOne({ email }).populate({
-      path: "authProviders", // <-- use the correct field name from your model
-      match: { provider: "PASSWORD" },
-    });
-
-    if (!user || !user.authProviders || user.authProviders.length === 0) {
-      throw {
-        message: "User not found or does not have PASSWORD auth provider",
-        code: "USER_NOT_FOUND",
-      };
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      const error = new Error("User already exists");
+      error.code = "USER_ALREADY_EXISTS";
+      throw error;
     }
     // 2. Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -28,17 +26,25 @@ export const registerUserWithPassword = async ({ email, password }) => {
     const newUser = await createUser(
       email,
       hashedPassword,
-      "",
-      null,
-      null,
-      null,
+      firstName,
+      lastName,
       "PASSWORD"
     );
+    console.log("newUser", newUser);
 
     // 7. Create token
-    const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET, {
-      expiresIn: "24h",
-    });
+    const token = jwt.sign(
+      {
+        sub: newUser._id,
+        firstName: newUser.firstName,
+        lastName: newUser.lastName,
+        email: newUser.email,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "24h",
+      }
+    );
 
     return {
       message: "User registered successfully",
@@ -53,7 +59,7 @@ export const registerUserWithPassword = async ({ email, password }) => {
   }
 };
 
-export const loginUserWithPassword = async ({ email }) => {
+export const loginUserWithPassword = async ({ email, password }) => {
   try {
     // 1. Check if user exists
     console.log("loginUserWithPassword", email, password);
@@ -62,6 +68,8 @@ export const loginUserWithPassword = async ({ email }) => {
       path: "authProviders", // <-- use the correct field name from your model
       match: { provider: "PASSWORD" },
     });
+    console.log("user.authProviders", user?.authProviders);
+    console.log("user", user);
 
     if (!user || !user.authProviders || user.authProviders.length === 0) {
       throw {
