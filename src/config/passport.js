@@ -4,6 +4,7 @@ import { Strategy as LocalStrategy } from "passport-local";
 import { createUser } from "../services/userService.js";
 import dotenv from "dotenv";
 import { loginUserWithPassword } from "../services/authService.js";
+import { setPictureUrl } from "../services/userService.js";
 
 dotenv.config();
 
@@ -25,15 +26,22 @@ passport.use(
 
         console.log("profile", profile);
         // Use the createUser function to create a new user or return an existing one
-        const user = await createUser(
-          email,
-          firstName,
-          lastName,
-          accessToken,
-          refreshToken,
-          providerId,
-          provider
-        );
+        const user = await createUser({
+          email: email,
+          firstName: firstName,
+          lastName: lastName,
+          //accessToken: accessToken,x
+          //refreshToken: refreshToken,
+          provider_id: providerId,
+          provider: provider,
+        });
+
+        // Set the picture url
+        const pictureUrl = profile.photos[0].value;
+        console.log("pictureUrl", pictureUrl);
+        if (pictureUrl) {
+          await setPictureUrl(user._id, pictureUrl);
+        }
 
         console.log("user", user);
 

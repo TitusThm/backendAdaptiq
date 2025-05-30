@@ -8,9 +8,9 @@ import { dirname, join } from "path";
 import dotenv from "dotenv";
 import authRoutes from "./routes/auth.js";
 import passport from "passport";
-import { loginWithPassword, registerWithPassword } from './controllers/authController.js';
 import { verifyToken } from "./middleware/verifyToken.js";
-import answerRoutes from './routes/answerRoutes.js';
+import answerRoutes from "./routes/answer.js";
+import userRoutes from "./routes/user.js";
 
 dotenv.config();
 
@@ -23,14 +23,16 @@ const app = express();
 const swaggerDocument = YAML.load(join(__dirname, "../docs/swagger.yaml"));
 
 // CORS configuration - apply before other middleware
-app.use(cors({
-  origin: 'http://localhost:5173',
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true,
-  preflightContinue: false,
-  optionsSuccessStatus: 204
-}));
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true,
+    preflightContinue: false,
+    optionsSuccessStatus: 204,
+  })
+);
 
 // Basic middleware
 app.use(express.json());
@@ -41,30 +43,29 @@ app.use(passport.initialize());
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Health check route
-app.get('/', (req, res) => {
-  res.json({ message: 'Server is running' });
+app.get("/", (req, res) => {
+  res.json({ message: "Server is running" });
 });
 
 // Auth endpoints
-const authRouter = express.Router();
-authRouter.post('/login', loginWithPassword);
-authRouter.post('/register', registerWithPassword);
-app.use('/auth', authRouter);
+app.use("/auth", authRoutes);
 
 // Answer routes
-app.use('/api', answerRoutes);
+app.use("/api", answerRoutes);
 
 // Protected route
 app.get("/protected", verifyToken, (req, res) => {
   res.json({ message: "This is a protected route", user: req.user });
 });
 
+// User routes
+app.use("/user", userRoutes);
+
 // Database connection
 mongoose
   .connect(process.env.MONGODB_URI)
   .then(() => console.log("Connected to MongoDB"))
   .catch((err) => console.error("MongoDB connection error:", err));
-
 
 // Basic route for testing
 app.get("/", (req, res) => {

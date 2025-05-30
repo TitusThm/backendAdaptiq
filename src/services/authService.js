@@ -23,13 +23,13 @@ export const registerUserWithPassword = async ({
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // 3. Create User (initially without subscription/authProviders)
-    const newUser = await createUser(
+    const newUser = await createUser({
       email,
-      hashedPassword,
+      password_hash: hashedPassword,
       firstName,
       lastName,
-      "PASSWORD"
-    );
+      provider: "PASSWORD",
+    });
     console.log("newUser", newUser);
 
     // 7. Create token
