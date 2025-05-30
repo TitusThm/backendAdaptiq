@@ -5,7 +5,6 @@ import {
   loginWithPassword,
   googleLogin,
 } from "../controllers/authController.js";
-import { verifyToken } from "../middleware/verifyToken.js";
 import jwt from "jsonwebtoken";
 import passport from "passport";
 import "../config/passport.js";
