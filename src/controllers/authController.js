@@ -63,7 +63,7 @@ export const loginWithPassword = async (req, res) => {
 export const googleCallback = (req, res) => {
   passport.authenticate("google", {
     session: false,
-    failureRedirect: "/login",
+    failureRedirect: "http://localhost:5173/login",
   })(req, res, () => {
     // Logic after successful Google authentication
 
@@ -84,7 +84,35 @@ export const googleCallback = (req, res) => {
   });
 };
 
+// Function to handle Strava OAuth callback
+export const stravaCallback = (req, res) => {
+  passport.authenticate("strava", {
+    session: false,
+    failureRedirect: "http://localhost:5173/login",
+  })(req, res, () => {
+    // Logic after successful Strava authentication
+    console.log("req.user", req);
+    console.log("req.user.user", req.user.user);
+    console.log("req.user.firstName", req.user.firstName);
+    const token = jwt.sign(
+      {
+        sub: req.user.user._id,
+        firstName: req.user.firstName,
+        lastName: req.user.lastName,
+        email: req.user.email,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+    res.redirect(`http://localhost:5173/login?token=${token}`);
+  });
+};
+
 // function to handle google login
 export const googleLogin = (req, res) => {
   passport.authenticate("google", { scope: ["email", "profile"] })(req, res);
+};
+
+export const stravaLogin = (req, res) => {
+  passport.authenticate("strava", { scope: ["profile:read_all"] })(req, res);
 };
