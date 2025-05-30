@@ -1,6 +1,7 @@
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Strategy as LocalStrategy } from "passport-local";
+import { Strategy as StravaStrategy } from "passport-strava-oauth2";
 import { createUser } from "../services/userService.js";
 import dotenv from "dotenv";
 import { loginUserWithPassword } from "../services/authService.js";
@@ -31,7 +32,7 @@ passport.use(
           firstName: firstName,
           lastName: lastName,
           //accessToken: accessToken,x
-          //refreshToken: refreshToken,
+          refreshToken: refreshToken,
           provider_id: providerId,
           provider: provider,
         });
@@ -53,13 +54,61 @@ passport.use(
   )
 );
 
+// Strava Strategy
+passport.use(
+  new StravaStrategy(
+    {
+      clientID: process.env.STRAVA_CLIENT_ID,
+      clientSecret: process.env.STRAVA_CLIENT_SECRET,
+      callbackURL: "http://localhost:3000/auth/strava/callback",
+    },
+    async (accessToken, refreshToken, profile, done) => {
+      try {
+        console.log("StravaStrategy: profile", profile);
+        const email = profile.emails[0].value;
+        const firstName = profile.name.givenName;
+        const lastName = profile.name.familyName;
+        const providerId = profile.id; // Strava ID
+        const provider = "STRAVA"; // The provider name
+        const expiresAt = profile.expiresAt;
+
+        const user = await createUser({
+          firstName: firstName,
+          lastName: lastName,
+          accessToken: accessToken,
+          refreshToken: refreshToken,
+          provider_id: providerId,
+          provider: provider,
+          expiresAt: expiresAt,
+        });
+
+        // Set the picture url
+        const pictureUrl = profile.profile;
+        console.log("pictureUrl", pictureUrl);
+        if (pictureUrl) {
+          await setPictureUrl(user._id, pictureUrl);
+        }
+
+        console.log("AccessToken", accessToken);
+        console.log("RefreshToken", refreshToken);
+
+        console.log("StravaStrategy: profile", profile);
+        done(null, user);
+      } catch (err) {
+        console.log("StravaStrategy error:", err);
+        done(err, null);
+      }
+    }
+  )
+);
+
 // Password Strategy
 passport.use(
   new LocalStrategy(
     {
       usernameField: "email",
       passwordField: "password",
-      session: false, // Disable session since we're using JWT
+      //session: false, // Disable session since we're using JWT
     },
     async (email, password, done, info) => {
       console.log("LocalStrategy: attempting login for", email);

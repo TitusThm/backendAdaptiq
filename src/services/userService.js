@@ -10,6 +10,7 @@ export const createUser = async ({
   lastName = "",
   accessToken = null,
   refreshToken = null,
+  expiresAt = null,
   provider_id = null,
   provider = "PASSWORD",
 }) => {
@@ -36,6 +37,7 @@ export const createUser = async ({
       user: user._id,
       accessToken: accessToken,
       refreshToken: refreshToken,
+      expiresAt: expiresAt,
       provider_id: provider_id,
       provider: provider,
     }).save();
@@ -45,6 +47,16 @@ export const createUser = async ({
 
     await user.save();
   }
+
+  const authProvider = await AuthProvider.findOneAndUpdate(
+    { user: user._id, provider: provider },
+    {
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      expiresAt: expiresAt,
+    }
+  );
+  console.log("authProvider", authProvider);
 
   return user;
 };

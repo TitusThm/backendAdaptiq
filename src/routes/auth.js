@@ -1,6 +1,6 @@
 import express from "express";
 import {
-  googleCallback,
+  stravaLogin,
   registerWithPassword,
   loginWithPassword,
   googleLogin,
@@ -36,6 +36,31 @@ router.get(
       { expiresIn: "24h" }
     );
 
+    res.redirect(`http://localhost:5173/login?token=${token}`);
+  }
+);
+
+router.get("/strava", stravaLogin);
+router.get(
+  "/strava/callback",
+  passport.authenticate("strava", {
+    session: false,
+    failureRedirect: "http://localhost:5173/login",
+  }),
+  (req, res) => {
+    // Logic after successful Strava authentication
+    const user = req.user;
+    console.log("stravauser", user);
+    const token = jwt.sign(
+      {
+        sub: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" }
+    );
     res.redirect(`http://localhost:5173/login?token=${token}`);
   }
 );
