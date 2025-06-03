@@ -12,7 +12,7 @@ import stravaRoutes from "./routes/strava.js";
 import { verifyToken } from "./middleware/verifyToken.js";
 import answerRoutes from "./routes/answer.js";
 import userRoutes from "./routes/user.js";
-
+import activityRoutes from "./routes/activity.js";
 
 dotenv.config();
 
@@ -64,7 +64,10 @@ app.use("/strava", stravaRoutes);
 // Answer routes
 app.use("/api", answerRoutes);
 
-// Protected test route
+// Activity routes
+app.use("/api/activities", activityRoutes);
+
+// Protected route
 app.get("/protected", verifyToken, (req, res) => {
   res.json({ message: "This is a protected route", user: req.user });
 });

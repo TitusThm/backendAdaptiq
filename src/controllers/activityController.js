@@ -1,0 +1,41 @@
+import * as activityService from "../services/activityService.js";
+
+export const createActivity = async (req, res) => {
+    try {
+        console.log('Received activity data:', req.body);
+        console.log('User from token:', req.user);
+
+        // Add the authenticated user's ID to the activity data
+        const activityData = {
+            ...req.body,
+            user: req.user.sub
+        };
+
+        console.log('Processed activity data:', activityData);
+
+        const activity = await activityService.createActivity(activityData);
+        console.log('Created activity:', activity);
+        
+        res.status(201).json(activity);
+    } catch (error) {
+        console.error('Detailed error in createActivity:', error);
+        res.status(500).json({
+            message: error.message || 'Failed to create activity',
+            code: error.code || 'ACTIVITY_CREATION_ERROR',
+            details: error.stack
+        });
+    }
+};
+
+export const getUserActivities = async (req, res) => {
+    try {
+        const activities = await activityService.getUserActivities(req.user.sub);
+        res.json(activities);
+    } catch (error) {
+        console.error('Error fetching activities:', error);
+        res.status(400).json({
+            message: error.message || 'Failed to fetch activities',
+            code: error.code || 'ACTIVITY_FETCH_ERROR'
+        });
+    }
+}; 
