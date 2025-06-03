@@ -3,13 +3,22 @@ import {
   loginUserWithPassword,
 } from "../services/authService.js";
 import jwt from "jsonwebtoken";
+import passport from "passport";
+import "../config/passport.js";
 
 // HTTP POST /auth/register
 export const registerWithPassword = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, firstName, lastName, gender, age } = req.body;
     console.log("registerWithPassword", email, password);
-    const result = await registerUserWithPassword({ email, password });
+    const result = await registerUserWithPassword({
+      email,
+      password,
+      firstName,
+      lastName,
+      gender,
+      age,
+    });
     res.status(201).json({
       message: "User registered successfully",
       ...result,
@@ -19,28 +28,91 @@ export const registerWithPassword = async (req, res) => {
   }
 };
 
-// HTTP POST /auth/login
 export const loginWithPassword = async (req, res) => {
   try {
     const { email, password } = req.body;
     const result = await loginUserWithPassword({ email, password });
-    res.status(200).json(result);
+
+    // Generate JWT token with user data
+
+    const token = jwt.sign(
+      {
+        sub: result.user._id,
+        firstName: result.user.firstName,
+        lastName: result.user.lastName,
+        email: result.user.email,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+
+    res.status(200).json({
+      message: "Login successful",
+      token,
+      user: result.user,
+    });
   } catch (err) {
-    res.status(400).json({ error: err });
+    res.status(401).json({
+      message: err.message || "Authentication failed",
+      code: err.code || "AUTH_ERROR",
+    });
   }
 };
 
 // Function to handle Google OAuth callback
 export const googleCallback = (req, res) => {
-  try {
-    // Generate a JWT token after successful authentication
-    const token = jwt.sign({ id: req.user._id }, process.env.JWT_SECRET, {
-      expiresIn: "24h",
-    });
+  passport.authenticate("google", {
+    session: false,
+    failureRedirect: "http://localhost:5173/login",
+  })(req, res, () => {
+    // Logic after successful Google authentication
 
-    // Redirect to frontend with the token as a query parameter
+    console.log("req.user", req);
+    console.log("req.user.user", req.user.user);
+    console.log("req.user.firstName", req.user.firstName);
+    const token = jwt.sign(
+      {
+        sub: req.user.user._id,
+        firstName: req.user.firstName,
+        lastName: req.user.lastName,
+        email: req.user.email,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" }
+    );
     res.redirect(`http://localhost:5173/login?token=${token}`);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  });
+};
+
+// Function to handle Strava OAuth callback
+export const stravaCallback = (req, res) => {
+  passport.authenticate("strava", {
+    session: false,
+    failureRedirect: "http://localhost:5173/login",
+  })(req, res, () => {
+    // Logic after successful Strava authentication
+    console.log("req.user", req);
+    console.log("req.user.user", req.user.user);
+    console.log("req.user.firstName", req.user.firstName);
+    const token = jwt.sign(
+      {
+        sub: req.user.user._id,
+        firstName: req.user.firstName,
+        lastName: req.user.lastName,
+        email: req.user.email,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+    res.redirect(`http://localhost:5173/login?token=${token}`);
+  });
+};
+
+// function to handle google login
+export const googleLogin = (req, res) => {
+  passport.authenticate("google", { scope: ["email", "profile"] })(req, res);
+};
+
+export const stravaLogin = (req, res) => {
+  passport.authenticate("strava", { scope: ["profile:read_all"] })(req, res);
 };

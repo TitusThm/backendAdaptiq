@@ -1,21 +1,28 @@
 import AuthProvider from "../models/AuthProvider.js";
 import Subscription from "../models/Subscription.js";
 import User from "../models/User.js";
+import ProfilePicture from "../models/ProfilePicture.js";
 
-export const createUser = async (
+export const createUser = async ({
   email,
+  password_hash = null,
   firstName = "",
   lastName = "",
   accessToken = null,
   refreshToken = null,
+  expiresAt = null,
   provider_id = null,
-  provider = "PASSWORD"
-) => {
-  let user = await User.findOne({ email });
+  provider = "PASSWORD",
+}) => {
+  let user = await User.findOne({ email }).populate({
+    path: "authProviders", // <-- use the correct field name from your model
+    match: { provider: provider },
+  });
 
   if (!user) {
     user = new User({
       email,
+      password_hash,
       firstName,
       lastName,
     });
@@ -30,6 +37,7 @@ export const createUser = async (
       user: user._id,
       accessToken: accessToken,
       refreshToken: refreshToken,
+      expiresAt: expiresAt,
       provider_id: provider_id,
       provider: provider,
     }).save();
@@ -40,5 +48,80 @@ export const createUser = async (
     await user.save();
   }
 
+  const authProvider = await AuthProvider.findOneAndUpdate(
+    { user: user._id, provider: provider },
+    {
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      expiresAt: expiresAt,
+    }
+  );
+  console.log("authProvider", authProvider);
+
+  return user;
+};
+
+export const getUserByProvider = async (email, provider) => {
+  console.log("getUserByProvider", email, provider);
+  const user = await User.findOne({ email }).populate({
+    path: "authProviders", // <-- use the correct field name from your model
+    match: { provider: provider },
+  });
+
+  if (!user || !user.authProviders || user.authProviders.length === 0) {
+    throw {
+      message: "User not found or does not have PASSWORD auth provider",
+      code: "USER_NOT_FOUND",
+    };
+  }
+
+  return user;
+};
+
+export const setPictureUrl = async (userId, url) => {
+  console.log("setPictureUrl", userId, url);
+
+  try {
+    // First, check if user exists
+    const user = await User.findById(userId);
+    if (!user) {
+      throw {
+        message: "User not found",
+        code: "USER_NOT_FOUND",
+      };
+    }
+
+    // Create or update profile picture
+    const profilePicture = await ProfilePicture.findOneAndUpdate(
+      { user: userId },
+      { filepath: url },
+      {
+        new: true,
+        upsert: true, // Create if doesn't exist
+      }
+    );
+
+    // Update user's profilePicture reference
+    user.profilePicture = profilePicture._id;
+    await user.save();
+
+    return {
+      user,
+      profilePicture,
+    };
+  } catch (err) {
+    throw {
+      message: err.message || "Failed to set profile picture",
+      code: err.code || "PROFILE_PICTURE_ERROR",
+    };
+  }
+};
+
+export const getUser = async (userId) => {
+  const user = await User.findById(userId).populate({
+    path: "profilePicture",
+    model: "ProfilePicture",
+    select: "filepath",
+  });
   return user;
 };

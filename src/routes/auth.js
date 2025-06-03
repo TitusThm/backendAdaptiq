@@ -1,28 +1,68 @@
 import express from "express";
 import {
-  googleCallback,
-  loginWithPassword,
+  stravaLogin,
   registerWithPassword,
+  loginWithPassword,
+  googleLogin,
 } from "../controllers/authController.js";
+import jwt from "jsonwebtoken";
 import passport from "passport";
 import "../config/passport.js";
 
 const router = express.Router();
 
+router.post("/register", registerWithPassword); // no passport used
 router.post("/login", loginWithPassword);
-router.post("/register", registerWithPassword);
 
-router.get(
-  "/google",
-  passport.authenticate("google", { scope: ["email", "profile"] })
-);
+router.get("/google", googleLogin);
 router.get(
   "/google/callback",
   passport.authenticate("google", {
     session: false,
     failureRedirect: "/login",
   }),
-  googleCallback
+  (req, res) => {
+    // req.user is guaranteed to be defined here
+    const user = req.user;
+
+    const token = jwt.sign(
+      {
+        sub: user._id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+
+    res.redirect(`http://localhost:5173/login?token=${token}`);
+  }
+);
+
+router.get("/strava", stravaLogin);
+router.get(
+  "/strava/callback",
+  passport.authenticate("strava", {
+    session: false,
+    failureRedirect: "http://localhost:5173/login",
+  }),
+  (req, res) => {
+    // Logic after successful Strava authentication
+    const user = req.user;
+    console.log("stravauser", user);
+    const token = jwt.sign(
+      {
+        sub: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+    res.redirect(`http://localhost:5173/login?token=${token}`);
+  }
 );
 
 export default router;

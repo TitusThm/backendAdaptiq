@@ -3,10 +3,14 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import Subscription from "../models/Subscription.js";
 import AuthProvider from "../models/AuthProvider.js";
-import passport from "passport";
-import GoogleStrategy from "passport-google-oauth20";
+import { createUser } from "./userService.js";
 
-export const registerUserWithPassword = async ({ email, password }) => {
+export const registerUserWithPassword = async ({
+  email,
+  password,
+  firstName,
+  lastName,
+}) => {
   try {
     // 1. Check for existing user
     const existingUser = await User.findOne({ email });
@@ -19,34 +23,28 @@ export const registerUserWithPassword = async ({ email, password }) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // 3. Create User (initially without subscription/authProviders)
-    const newUser = new User({
+    const newUser = await createUser({
       email,
       password_hash: hashedPassword,
-    });
-
-    // 4. Create Subscription referencing the user
-    const subscription = await new Subscription({
-      user: newUser._id,
-      type: "FREE",
-      startDate: new Date(),
-    }).save();
-
-    // 5. Create AuthProvider referencing the user
-    const authProvider = await new AuthProvider({
-      user: newUser._id,
+      firstName,
+      lastName,
       provider: "PASSWORD",
-    }).save();
-
-    // 6. Update User with relations
-    newUser.subscription = subscription._id;
-    newUser.authProviders = [authProvider._id];
-
-    await newUser.save();
+    });
+    console.log("newUser", newUser);
 
     // 7. Create token
-    const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET, {
-      expiresIn: "24h",
-    });
+    const token = jwt.sign(
+      {
+        sub: newUser._id,
+        firstName: newUser.firstName,
+        lastName: newUser.lastName,
+        email: newUser.email,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "24h",
+      }
+    );
 
     return {
       message: "User registered successfully",
@@ -65,38 +63,47 @@ export const loginUserWithPassword = async ({ email, password }) => {
   try {
     // 1. Check if user exists
     console.log("loginUserWithPassword", email, password);
-    const user = await User.findOne({ email });
 
-    if (!user) {
-      const error = new Error("User not found");
-      error.code = "USER_NOT_FOUND";
-      throw error;
+    const user = await User.findOne({ email }).populate({
+      path: "authProviders", // <-- use the correct field name from your model
+      match: { provider: "PASSWORD" },
+    });
+    console.log("user.authProviders", user?.authProviders);
+    console.log("user", user);
+
+    if (!user || !user.authProviders || user.authProviders.length === 0) {
+      throw {
+        message: "User not found or does not have PASSWORD auth provider",
+        code: "USER_NOT_FOUND",
+      };
     }
 
     // 2. Check if password is valid
     const isPasswordValid = await bcrypt.compare(password, user.password_hash);
+    console.log("password", password);
+    console.log("user.password_hash", user.password_hash);
     console.log("isPasswordValid", isPasswordValid);
 
     if (!isPasswordValid) {
-      const error = new Error("Invalid password");
-      error.code = "INVALID_CREDENTIALS";
-      throw error;
+      throw {
+        message: "Invalid password",
+        code: "INVALID_CREDENTIALS",
+      };
     }
-
-    // 3. Create a token
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-      expiresIn: "24h",
-    });
 
     return {
       message: "Login successful",
-      token,
       user: user,
     };
   } catch (err) {
+    // If it's already a formatted error, pass it through
+    if (err.code) {
+      throw err;
+    }
+    // Otherwise, format it
     throw {
-      message: err.message || "Server error",
-      code: err.code || "SERVER_ERROR",
+      message: err.message || "Authentication failed",
+      code: "AUTH_ERROR",
     };
   }
 };
