@@ -11,6 +11,7 @@ import passport from "passport";
 import { verifyToken } from "./middleware/verifyToken.js";
 import answerRoutes from "./routes/answer.js";
 import userRoutes from "./routes/user.js";
+import activityRoutes from "./routes/activity.js";
 
 dotenv.config();
 
@@ -52,6 +53,9 @@ app.use("/auth", authRoutes);
 
 // Answer routes
 app.use("/api", answerRoutes);
+
+// Activity routes
+app.use("/api/activities", activityRoutes);
 
 // Protected route
 app.get("/protected", verifyToken, (req, res) => {
