@@ -70,7 +70,7 @@ app.use("/api", answerRoutes);
 app.use("/api/chat", chatRoutes);
 
 // Training plan routes
-app.use('/api', trainingPlanRoutes);
+app.use('/api/training-plans', trainingPlanRoutes);
 
 // Protected route
 app.get("/protected", verifyToken, (req, res) => {

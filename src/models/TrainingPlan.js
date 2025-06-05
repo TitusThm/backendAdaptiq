@@ -1,18 +1,8 @@
 import mongoose from "mongoose";
-import { ActivityTypes, HeartRateZones } from "./TrainingSession.js";
 const { Schema } = mongoose;
 
 //Schema for a training plan
 const trainingPlanSchema = new Schema({
-    type: {
-        type: String,
-        enum: Object.values(ActivityTypes),
-        required: true
-    },
-    duration: {
-        type: Number, // Duration in minutes
-        required: true
-    },
     scheduledDate: {
         type: Date,
         required: true
@@ -24,26 +14,31 @@ const trainingPlanSchema = new Schema({
     description: {
         type: String
     },
-    //Streak of consecutive days of fullfilling the plan
+    //Streak of consecutive days of fulfilling the plan
     streak: {
         type: Number,
         default: 0,
         min: 0
     },
-    // ===Relationships===
-    //Sessions that are part of the plan
+    //Link to the user who owns the plan (required and unique)
+    user: {
+        type: Schema.Types.ObjectId,
+        ref: 'User',
+        required: true,
+        unique: true // Each user can only have one training plan
+    },
+    //Sessions that are part of the plan (at least one required)
     trainingSessions: {
         type: [{
             type: Schema.Types.ObjectId,
             ref: 'TrainingSession'
         }],
-        default: []
-    },
-    //Link to the user who owns the plan (required)
-    user: {
-        type: Schema.Types.ObjectId,
-        ref: 'User',
-        required: true
+        validate: {
+            validator: function(sessions) {
+                return sessions.length > 0;
+            },
+            message: 'Training plan must have at least one training session'
+        }
     },
     //Target goal for the plan
     goal: {
@@ -60,6 +55,16 @@ const trainingPlanSchema = new Schema({
     }
 }, {
     timestamps: true
+});
+
+// Pre-save middleware to ensure scheduledDate has time set to start of day
+trainingPlanSchema.pre('save', function(next) {
+    if (this.isModified('scheduledDate')) {
+        const date = new Date(this.scheduledDate);
+        date.setHours(12, 0, 0, 0); // Set to noon to avoid timezone issues
+        this.scheduledDate = date;
+    }
+    next();
 });
 
 // Add a post-save hook to create default relationships if they don't exist
@@ -83,14 +88,15 @@ trainingPlanSchema.post('save', async function(doc) {
             doc.goal = goal._id;
         }
 
-        // Create training session if none exist
+        // Create default training session if none exist
         if (doc.trainingSessions.length === 0) {
             const session = new TrainingSession({
-                type: doc.type,
-                duration: doc.duration,
+                type: 'RUNNING',
+                duration: 30,
+                distance: 5.0, // 5km for a default easy run
                 scheduledDate: doc.scheduledDate,
-                intensity: HeartRateZones.ZONE2,
-                description: doc.description,
+                intensity: 'ZONE2',
+                description: 'Easy Run',
                 trainingPlan: doc._id
             });
             await session.save();
