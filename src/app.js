@@ -12,6 +12,7 @@ import { verifyToken } from "./middleware/verifyToken.js";
 import answerRoutes from "./routes/answer.js";
 import userRoutes from "./routes/user.js";
 import chatRoutes from "./routes/chatRoutes.js";
+import trainingPlanRoutes from './routes/trainingPlanRoutes.js';
 
 dotenv.config();
 
@@ -67,6 +68,9 @@ app.use("/api", answerRoutes);
 
 // Chat routes
 app.use("/api/chat", chatRoutes);
+
+// Training plan routes
+app.use('/api', trainingPlanRoutes);
 
 // Protected route
 app.get("/protected", verifyToken, (req, res) => {
