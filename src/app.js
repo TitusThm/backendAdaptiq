@@ -13,6 +13,7 @@ import { verifyToken } from "./middleware/verifyToken.js";
 import answerRoutes from "./routes/answer.js";
 import userRoutes from "./routes/user.js";
 import activityRoutes from "./routes/activity.js";
+import paymentRoutes from "./routes/payment.js";
 
 dotenv.config();
 
@@ -66,6 +67,9 @@ app.use("/api", answerRoutes);
 
 // Activity routes
 app.use("/api/activities", activityRoutes);
+
+// Payment routes
+app.use("/api/payment", paymentRoutes);
 
 // Protected route
 app.get("/protected", verifyToken, (req, res) => {
