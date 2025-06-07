@@ -15,6 +15,7 @@ import userRoutes from "./routes/user.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import trainingPlanRoutes from './routes/trainingPlanRoutes.js';
 import activityRoutes from "./routes/activity.js";
+import paymentRoutes from "./routes/payment.js";
 
 dotenv.config();
 
@@ -86,6 +87,9 @@ app.use('/api/training-plans', trainingPlanRoutes);
 
 // Activity routes
 app.use("/api/activities", activityRoutes);
+
+// Payment routes
+app.use("/api/payment", paymentRoutes);
 
 // Protected route
 app.get("/protected", verifyToken, (req, res) => {
