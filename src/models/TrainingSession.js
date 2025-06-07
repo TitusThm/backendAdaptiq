@@ -2,14 +2,14 @@ import mongoose from "mongoose";
 const { Schema } = mongoose;
 
 //Enum representing the supported activity types
-const ActivityType = {
+export const ActivityType = {
     RUNNING: 'RUNNING',
     CYCLING: 'CYCLING',
     SWIMMING: 'SWIMMING'
 };
 
 //Enum representing the heart rate zones
-const HeartRateZone = {
+export const HeartRateZone = {
     ZONE1: 'ZONE1', // Recovery (50-60% of max HR)
     ZONE2: 'ZONE2', // Aerobic (60-70% of max HR)
     ZONE3: 'ZONE3', // Tempo (70-80% of max HR)
@@ -27,7 +27,15 @@ const trainingSessionSchema = new Schema({
     },
     duration: {
         type: Number, // Integer in minutes
-        required: true
+        required: true,
+        min: 1
+    },
+    distance: {
+        type: Number, // Float in kilometers
+        required: true,
+        min: 0.1,
+        get: v => parseFloat(v.toFixed(2)), // Round to 2 decimal places when retrieving
+        set: v => parseFloat(v.toFixed(2))  // Round to 2 decimal places when saving
     },
     scheduledDate: {
         type: Date,
@@ -44,7 +52,8 @@ const trainingSessionSchema = new Schema({
         required: true
     },
     description: {
-        type: String
+        type: String,
+        required: true
     },
     //====Relationships====
     //Link to the actual recorded activity (optional, can be null if not completed)
@@ -58,10 +67,21 @@ const trainingSessionSchema = new Schema({
         ref: 'TrainingPlan',
         required: true
     }
+}, {
+    timestamps: true
 });
 
-//Export both the model and enum for use in other parts of the application
+// Pre-save middleware to ensure scheduledDate has time set to start of day
+trainingSessionSchema.pre('save', function(next) {
+    if (this.isModified('scheduledDate')) {
+        const date = new Date(this.scheduledDate);
+        date.setHours(12, 0, 0, 0); // Set to noon to avoid timezone issues
+        this.scheduledDate = date;
+    }
+    next();
+});
+
+//Export both the model and enums
 export const ActivityTypes = ActivityType;
 export const HeartRateZones = HeartRateZone;
-
 export default mongoose.model("TrainingSession", trainingSessionSchema); 
