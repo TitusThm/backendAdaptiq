@@ -12,6 +12,10 @@ import stravaRoutes from "./routes/strava.js";
 import { verifyToken } from "./middleware/verifyToken.js";
 import answerRoutes from "./routes/answer.js";
 import userRoutes from "./routes/user.js";
+import chatRoutes from "./routes/chatRoutes.js";
+import trainingPlanRoutes from "./routes/trainingPlanRoutes.js";
+import activityRoutes from "./routes/activity.js";
+import paymentRoutes from "./routes/payment.js";
 import { Storage } from "@google-cloud/storage";
 
 dotenv.config();
@@ -27,11 +31,10 @@ const swaggerDocument = YAML.load(join(__dirname, "../docs/swagger.yaml"));
 // CORS configuration - apply before other middleware
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
-    preflightContinue: false,
     optionsSuccessStatus: 204,
   })
 );
@@ -41,9 +44,25 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(passport.initialize());
 
-// Debug middleware to log all incoming requests
+// Add headers middleware for additional CORS support
 app.use((req, res, next) => {
-  console.log(`Incoming request: ${req.method} ${req.url}`);
+  res.header("Access-Control-Allow-Origin", req.headers.origin);
+  res.header("Access-Control-Allow-Credentials", true);
+  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Origin, X-Requested-With, Content-Type, Accept, Authorization"
+  );
+
+  // Handle preflight requests
+  if (req.method === "OPTIONS") {
+    return res.status(204).send();
+  }
+
+  // Debug middleware to log all incoming requests
+  //app.use((req, res, next) => {
+  //console.log(`Incoming request: ${req.method} ${req.url}`);
+
   next();
 });
 
@@ -64,7 +83,19 @@ app.use("/strava", stravaRoutes);
 // Answer routes
 app.use("/api", answerRoutes);
 
-// Protected test route
+// Chat routes
+app.use("/api/chat", chatRoutes);
+
+// Training plan routes
+app.use("/api/training-plans", trainingPlanRoutes);
+
+// Activity routes
+app.use("/api/activities", activityRoutes);
+
+// Payment routes
+app.use("/api/payment", paymentRoutes);
+
+// Protected route
 app.get("/protected", verifyToken, (req, res) => {
   res.json({ message: "This is a protected route", user: req.user });
 });
