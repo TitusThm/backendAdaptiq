@@ -12,7 +12,7 @@ import stravaRoutes from "./routes/strava.js";
 import { verifyToken } from "./middleware/verifyToken.js";
 import answerRoutes from "./routes/answer.js";
 import userRoutes from "./routes/user.js";
-
+import { Storage } from "@google-cloud/storage";
 
 dotenv.config();
 
@@ -89,15 +89,25 @@ mongoose
   .then(() => {
     console.log("Connected to MongoDB");
     // Print routes after everything is set up
-    console.log('\nRegistered Routes:');
+    console.log("\nRegistered Routes:");
     app._router.stack.forEach((middleware) => {
-      if (middleware.route) { // routes registered directly on the app
-        console.log(`${Object.keys(middleware.route.methods).toUpperCase()} ${middleware.route.path}`);
-      } else if (middleware.name === 'router') { // router middleware
+      if (middleware.route) {
+        // routes registered directly on the app
+        console.log(
+          `${Object.keys(middleware.route.methods).toUpperCase()} ${
+            middleware.route.path
+          }`
+        );
+      } else if (middleware.name === "router") {
+        // router middleware
         console.log(`\nRouter: ${middleware.regexp}`);
         middleware.handle.stack.forEach((handler) => {
           if (handler.route) {
-            console.log(`  ${Object.keys(handler.route.methods).toUpperCase()} ${handler.route.path}`);
+            console.log(
+              `  ${Object.keys(handler.route.methods).toUpperCase()} ${
+                handler.route.path
+              }`
+            );
           }
         });
       }

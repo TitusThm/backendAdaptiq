@@ -16,6 +16,8 @@ services:
     environment:
       - MONGODB_URI=mongodb://root:example@mongodb:27017
       - NODE_ENV=development
+      - GOOGLE_CLOUD_KEY_FILE=${GOOGLE_CLOUD_KEY_FILE}
+      - GOOGLE_CLOUD_STORAGE_BUCKET=${GOOGLE_CLOUD_STORAGE_BUCKET}
     depends_on:
       - mongodb
     volumes:
