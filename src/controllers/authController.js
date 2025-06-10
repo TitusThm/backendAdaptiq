@@ -41,6 +41,7 @@ export const loginWithPassword = async (req, res) => {
         firstName: result.user.firstName,
         lastName: result.user.lastName,
         email: result.user.email,
+        provider: "password",
       },
       process.env.JWT_SECRET,
       { expiresIn: "24h" }
@@ -76,6 +77,7 @@ export const googleCallback = (req, res) => {
         firstName: req.user.firstName,
         lastName: req.user.lastName,
         email: req.user.email,
+        provider: "google",
       },
       process.env.JWT_SECRET,
       { expiresIn: "24h" }
@@ -100,6 +102,7 @@ export const stravaCallback = (req, res) => {
         firstName: req.user.firstName,
         lastName: req.user.lastName,
         email: req.user.email,
+        provider: "strava",
       },
       process.env.JWT_SECRET,
       { expiresIn: "24h" }

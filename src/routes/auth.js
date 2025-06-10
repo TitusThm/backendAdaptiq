@@ -31,6 +31,7 @@ router.get(
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
+        provider: "google",
       },
       process.env.JWT_SECRET,
       { expiresIn: "24h" }
@@ -57,6 +58,7 @@ router.get(
         firstName: user.firstName,
         lastName: user.lastName,
         email: user.email,
+        provider: "strava",
       },
       process.env.JWT_SECRET,
       { expiresIn: "24h" }
