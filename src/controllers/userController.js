@@ -1,4 +1,4 @@
-import { getUser } from "../services/userService.js";
+import { getUser, deleteUser } from "../services/userService.js";
 import {
   uploadProfilePicture,
   deleteProfilePicture,
@@ -257,5 +257,25 @@ export const proxyImageController = async (req, res) => {
     } else {
       console.error("Headers already sent, cannot send error response");
     }
+  }
+};
+
+export const deleteUserController = async (req, res) => {
+  console.log("deleteUserController called");
+
+  try {
+    const userId = req.user.sub;
+
+    await deleteUser(userId);
+
+    res.status(200).json({
+      message: "User deleted successfully",
+    });
+  } catch (error) {
+    console.error("deleteUserController error:", error);
+    res.status(500).json({
+      message: error.message || "Failed to delete user",
+      code: error.code || "DELETE_ERROR",
+    });
   }
 };

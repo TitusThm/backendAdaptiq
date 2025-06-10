@@ -118,10 +118,69 @@ export const setPictureUrl = async (userId, url) => {
 };
 
 export const getUser = async (userId) => {
-  const user = await User.findById(userId).populate({
-    path: "profilePicture",
-    model: "ProfilePicture",
-    select: "filepath",
-  });
+  const user = await User.findById(userId)
+    .populate({
+      path: "profilePicture",
+      model: "ProfilePicture",
+      select: "filepath",
+    })
+    .populate({
+      path: "authProviders",
+      model: "AuthProvider",
+      select: "provider",
+    });
   return user;
+};
+
+export const deleteUser = async (userId) => {
+  const user = await User.findById(userId)
+    .populate("profilePicture")
+    .populate("authProviders")
+    .populate("subscription"); // TODO: CANCEL SUBSCRIPTION
+
+  if (!user) {
+    throw {
+      message: "User not found",
+      code: "USER_NOT_FOUND",
+    };
+  }
+
+  try {
+    // 1. Delete profile picture file from Cloud Storage
+    if (user.profilePicture?.filepath) {
+      const { deleteProfilePicture } = await import("./cloudStorageService.js");
+      await deleteProfilePicture(user.profilePicture.filepath);
+    }
+
+    // 2. Delete ProfilePicture document
+    if (user.profilePicture) {
+      await ProfilePicture.findByIdAndDelete(user.profilePicture._id);
+    }
+
+    // 3. Delete AuthProvider documents
+    if (user.authProviders && user.authProviders.length > 0) {
+      const authProviderIds = user.authProviders.map((ap) => ap._id);
+      await AuthProvider.deleteMany({ _id: { $in: authProviderIds } });
+    }
+
+    // 4. Delete Subscription document
+    if (user.subscription) {
+      await Subscription.findByIdAndDelete(user.subscription._id);
+    }
+
+    // 5. Finally delete the user
+    await user.deleteOne();
+
+    return {
+      success: true,
+      message: "User and all related data deleted successfully",
+    };
+  } catch (error) {
+    console.error("Error during cascading delete:", error);
+    throw {
+      message: "Failed to delete user and related data",
+      code: "DELETE_CASCADE_ERROR",
+      originalError: error.message,
+    };
+  }
 };

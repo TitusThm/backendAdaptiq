@@ -5,6 +5,7 @@ import {
   proxyImageController,
   uploadProfilePictureController,
   deleteProfilePictureController,
+  deleteUserController,
 } from "../controllers/userController.js";
 import { verifyToken } from "../middleware/verifyToken.js";
 
@@ -44,30 +45,6 @@ router.get("/proxy-image", proxyImageController);
 
 router.get("/me", verifyToken, getUserController);
 
-// Alternative simpler approach - redirect to public URL
-router.get("/image/:fileName", verifyToken, (req, res) => {
-  try {
-    console.log("Image redirect");
-    const { fileName } = req.params;
-
-    // Validate fileName to prevent path traversal
-    if (
-      !fileName ||
-      fileName.includes("..") ||
-      !fileName.startsWith("profile-pictures/")
-    ) {
-      return res.status(400).json({ error: "Invalid file name" });
-    }
-
-    const bucketName = process.env.GOOGLE_CLOUD_STORAGE_BUCKET;
-    const publicUrl = `https://storage.googleapis.com/${bucketName}/${fileName}`;
-
-    // Redirect to the public URL
-    res.redirect(publicUrl);
-  } catch (error) {
-    console.error("Image redirect error:", error);
-    res.status(500).json({ error: "Failed to access image" });
-  }
-});
+router.delete("/delete", verifyToken, deleteUserController);
 
 export default router;
