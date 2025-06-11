@@ -18,12 +18,14 @@ router.post("/create-checkout-session", async (req, res) => {
             },
         ],
         // After a successful payment, Stripe will redirect to this URL
-        // TODO: Make sure the success page exists in the frontend
         success_url: `${process.env.FRONTEND_URL}/success`,
-
         // If the user cancels the payment, they'll be redirected here
-        // TODO: Create a cancel page in the frontend too
+        // TODO: Create a cancel page in the frontend
         cancel_url: `${process.env.FRONTEND_URL}/cancel`,
+
+        metadata: {
+            userId: req.user._id,
+        },
     });
 
     // Send the URL to the frontend to redirect the user to Stripe's hosted payment page.
