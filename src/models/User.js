@@ -90,6 +90,10 @@ const userSchema = new Schema(
       ref: "Subscription",
       required: false,
     },
+    hasCompletedQuestionnaire: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,

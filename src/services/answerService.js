@@ -49,6 +49,54 @@ class AnswerService {
   }
 
   /**
+   * Delete all answers for a specific user
+   * 
+   * @param {string} userId - MongoDB ObjectId of the user
+   * @returns {Promise<void>}
+   * @throws {Error} If database operation fails
+   */
+  async deleteUserAnswers(userId) {
+    try {
+      await Answer.deleteMany({ user: userId });
+    } catch (error) {
+      throw new Error(`Failed to delete user answers: ${error.message}`);
+    }
+  }
+
+  /**
+   * Check if a user has any answers
+   * 
+   * @param {string} userId - MongoDB ObjectId of the user
+   * @returns {Promise<boolean>} - True if user has answers, false otherwise
+   * @throws {Error} If database operation fails
+   */
+  async hasUserAnswers(userId) {
+    try {
+      const count = await Answer.countDocuments({ user: userId });
+      return count > 0;
+    } catch (error) {
+      throw new Error(`Failed to check user answers: ${error.message}`);
+    }
+  }
+
+  /**
+   * Get all answers for a specific user
+   * 
+   * @param {string} userId - MongoDB ObjectId of the user
+   * @returns {Promise<Array>} - Array of answer documents
+   * @throws {Error} If database operation fails
+   */
+  async getUserAnswers(userId) {
+    try {
+      const answers = await Answer.find({ user: userId })
+        .sort({ createdAt: -1 });
+      return answers;
+    } catch (error) {
+      throw new Error(`Failed to fetch user answers: ${error.message}`);
+    }
+  }
+
+  /**
    * Get all answers for a specific training plan
    * 
    * Retrieves all questionnaire answers associated with a training plan,

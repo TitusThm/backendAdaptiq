@@ -12,6 +12,12 @@ const answerSchema = new Schema({
         required: true
     },
     //====Relationships====
+    //Link to the user who submitted the answer
+    user: {
+        type: Schema.Types.ObjectId,
+        ref: 'User',
+        required: true
+    },
     //Link to the training plan this answer belongs to (required)
     trainingPlan: {
         type: Schema.Types.ObjectId,
