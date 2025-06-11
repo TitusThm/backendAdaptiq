@@ -1,4 +1,5 @@
 import answerService from '../services/answerService.js';
+import User from '../models/User.js';
 
 /**
  * Controller for handling questionnaire-related HTTP endpoints
@@ -17,6 +18,33 @@ import answerService from '../services/answerService.js';
  * - Sports preferences
  * - Strava integration preferences
  */
+
+/**
+ * Check if a user has completed the questionnaire
+ * 
+ * Endpoint: GET /api/answers/check-completion
+ * 
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ * @returns {Object} JSON response indicating if user has answers
+ */
+export async function checkUserAnswers(req, res) {
+  try {
+    const userId = req.user.sub;
+    const hasAnswers = await answerService.hasUserAnswers(userId);
+
+    res.status(200).json({
+      success: true,
+      hasAnswers,
+    });
+  } catch (error) {
+    console.error('Error checking user answers:', error);
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
 
 /**
  * Submit multiple answers for a questionnaire
@@ -56,7 +84,14 @@ export async function submitAnswers(req, res) {
       user: userId
     }));
 
+    // Delete existing answers for this user before saving new ones
+    await answerService.deleteUserAnswers(userId);
+
+    // Save new answers
     const savedAnswers = await answerService.createAnswers(answersWithUser);
+
+    // Update user to mark questionnaire as completed
+    await User.findByIdAndUpdate(userId, { hasCompletedQuestionnaire: true });
 
     res.status(201).json({
       success: true,
