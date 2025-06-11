@@ -48,7 +48,15 @@ import answerService from '../services/answerService.js';
 export async function submitAnswers(req, res) {
   try {
     const { answers } = req.body;
-    const savedAnswers = await answerService.createAnswers(answers);
+    const userId = req.user.sub;
+
+    // Add user ID to each answer
+    const answersWithUser = answers.map(answer => ({
+      ...answer,
+      user: userId
+    }));
+
+    const savedAnswers = await answerService.createAnswers(answersWithUser);
 
     res.status(201).json({
       success: true,

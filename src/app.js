@@ -104,11 +104,11 @@ app.get("/protected", verifyToken, (req, res) => {
 app.use("/user", userRoutes);
 
 // Database connection
-mongoose
+/* mongoose
   .connect(process.env.MONGODB_URI)
   .then(() => console.log("Connected to MongoDB"))
   .catch((err) => console.error("MongoDB connection error:", err));
-
+ */
 // Basic route for testing
 app.get("/", (req, res) => {
   res.json({ message: "Server is running" });
@@ -148,7 +148,7 @@ mongoose
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error(err.stack);
+  console.error(err?.stack || err || "Unknown error");
   res.status(500).json({ message: "Something went wrong!" });
 });
 
