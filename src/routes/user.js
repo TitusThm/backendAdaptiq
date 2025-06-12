@@ -6,6 +6,7 @@ import {
   uploadProfilePictureController,
   deleteProfilePictureController,
   deleteUserController,
+  changePasswordController,
 } from "../controllers/userController.js";
 import { verifyToken } from "../middleware/verifyToken.js";
 
@@ -44,6 +45,9 @@ router.delete("/profile-picture", verifyToken, deleteProfilePictureController);
 router.get("/proxy-image", proxyImageController);
 
 router.get("/me", verifyToken, getUserController);
+
+// Change password endpoint
+router.put("/change-password", verifyToken, changePasswordController);
 
 router.delete("/delete", verifyToken, deleteUserController);
 

@@ -2,6 +2,7 @@ import AuthProvider from "../models/AuthProvider.js";
 import Subscription from "../models/Subscription.js";
 import User from "../models/User.js";
 import ProfilePicture from "../models/ProfilePicture.js";
+import bcrypt from "bcrypt";
 
 export const createUser = async ({
   email,
@@ -183,4 +184,56 @@ export const deleteUser = async (userId) => {
       originalError: error.message,
     };
   }
+};
+
+export const changePassword = async (userId, oldPassword, newPassword) => {
+  // Find the user and include the password field
+  const user = await User.findById(userId).select("+password");
+
+  if (!user) {
+    throw {
+      message: "User not found",
+      code: "USER_NOT_FOUND",
+    };
+  }
+
+  // Check if user has a local password (not just OAuth)
+  if (!user.password) {
+    throw {
+      message: "Cannot change password for OAuth-only accounts",
+      code: "OAUTH_ONLY_ACCOUNT",
+    };
+  }
+
+  // Verify old password
+  const isOldPasswordValid = await bcrypt.compare(oldPassword, user.password);
+  if (!isOldPasswordValid) {
+    throw {
+      message: "Current password is incorrect",
+      code: "INVALID_OLD_PASSWORD",
+    };
+  }
+
+  // Validate new password
+  if (newPassword.length < 8) {
+    throw {
+      message: "New password must be at least 8 characters long",
+      code: "PASSWORD_TOO_SHORT",
+    };
+  }
+
+  // Hash new password
+  const saltRounds = 12;
+  const hashedNewPassword = await bcrypt.hash(newPassword, saltRounds);
+
+  // Update user's password
+  await User.findByIdAndUpdate(userId, {
+    password: hashedNewPassword,
+    updatedAt: new Date(),
+  });
+
+  return {
+    success: true,
+    message: "Password changed successfully",
+  };
 };

@@ -1,4 +1,8 @@
-import { getUser, deleteUser } from "../services/userService.js";
+import {
+  getUser,
+  deleteUser,
+  changePassword,
+} from "../services/userService.js";
 import {
   uploadProfilePicture,
   deleteProfilePicture,
@@ -276,6 +280,54 @@ export const deleteUserController = async (req, res) => {
     res.status(500).json({
       message: error.message || "Failed to delete user",
       code: error.code || "DELETE_ERROR",
+    });
+  }
+};
+
+export const changePasswordController = async (req, res) => {
+  console.log("changePasswordController called");
+
+  try {
+    const userId = req.user.sub; // Get user ID from JWT token
+    const { oldPassword, newPassword } = req.body;
+
+    // Validate input
+    if (!oldPassword || !newPassword) {
+      return res.status(400).json({
+        message: "Both old password and new password are required",
+        code: "MISSING_FIELDS",
+      });
+    }
+
+    if (oldPassword === newPassword) {
+      return res.status(400).json({
+        message: "New password must be different from the current password",
+        code: "SAME_PASSWORD",
+      });
+    }
+
+    // Call the service function
+    const result = await changePassword(userId, oldPassword, newPassword);
+
+    res.status(200).json(result);
+  } catch (error) {
+    console.error("Change password error:", error);
+
+    // Handle specific error codes
+    let statusCode = 500;
+    if (error.code === "USER_NOT_FOUND") {
+      statusCode = 404;
+    } else if (
+      error.code === "INVALID_OLD_PASSWORD" ||
+      error.code === "PASSWORD_TOO_SHORT" ||
+      error.code === "OAUTH_ONLY_ACCOUNT"
+    ) {
+      statusCode = 400;
+    }
+
+    res.status(statusCode).json({
+      message: error.message || "Failed to change password",
+      code: error.code || "CHANGE_PASSWORD_ERROR",
     });
   }
 };
