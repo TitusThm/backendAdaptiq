@@ -16,6 +16,7 @@ import chatRoutes from "./routes/chatRoutes.js";
 import trainingPlanRoutes from "./routes/trainingPlanRoutes.js";
 import activityRoutes from "./routes/activity.js";
 import paymentRoutes from "./routes/payment.js";
+import stripeWebhookRoutes from "./routes/stripeWebhook.js";
 import { Storage } from "@google-cloud/storage";
 
 dotenv.config();
@@ -38,6 +39,9 @@ app.use(
     optionsSuccessStatus: 204,
   })
 );
+
+// Important: Stripe webhook route must be before express.json middleware
+app.use("/api/webhook", stripeWebhookRoutes);
 
 // Basic middleware
 app.use(express.json());
