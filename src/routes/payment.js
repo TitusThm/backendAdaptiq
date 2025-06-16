@@ -1,12 +1,15 @@
 import express from "express";
 import stripe from "../services/stripe.js";
+import { verifyToken } from "../middleware/verifyToken.js";
 
 const router = express.Router();
 
 // POST request to create a new stripe checkout session
 // It's used to redirect the user to Stripe's hosted payment page.
-router.post("/create-checkout-session", async (req, res) => {
+router.post("/create-checkout-session", verifyToken, async (req, res) => {
     try {
+        console.log('Creating checkout session for user:', req.user._id);
+    
     const session = await stripe.checkout.sessions.create({
         payment_method_types: ['card'],
         mode: 'subscription',
@@ -27,11 +30,17 @@ router.post("/create-checkout-session", async (req, res) => {
             userId: req.user._id,
         },
     });
+    
+    console.log('Checkout Session Details:');
+    console.log('- Session ID:', session.id);
+    console.log('- Metadata:', session.metadata);
+    console.log('- User ID in metadata:', session.metadata.userId);
 
     // Send the URL to the frontend to redirect the user to Stripe's hosted payment page.
     res.json({ url: session.url });
     } catch (error) {
         console.error('Error creating checkout session:', error);
+        console.error("Full error object:", error); // fürs Debuggen wichtig
         res.status(500).json({ error: 'Failed to create checkout session' });
     }
 });
