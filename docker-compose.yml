@@ -1,13 +1,14 @@
 services:
-  mongodb:
-    image: mongo:latest
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongodb_data:/data/db
-    environment:
-      - MONGO_INITDB_ROOT_USERNAME=root
-      - MONGO_INITDB_ROOT_PASSWORD=example
+# Local MongoDB container, deactivated for ATLAS
+#  mongodb:
+ #   image: mongo:latest
+ #   ports:
+ #     - "27017:27017"
+ #   volumes:
+ #     - mongodb_data:/data/db
+ #   environment:
+ #     - MONGO_INITDB_ROOT_USERNAME=root
+ #     - MONGO_INITDB_ROOT_PASSWORD=example
 
   app:
     build: .
@@ -16,12 +17,13 @@ services:
     env_file:
       - .env
     environment:
-      - MONGODB_URI=mongodb://root:example@mongodb:27017
+#      - MONGODB_URI=mongodb://root:example@mongodb:27017
+      - MONGODB_URI=${MONGODB_URI}
       - NODE_ENV=development
       - GOOGLE_CLOUD_KEY_FILE=${GOOGLE_CLOUD_KEY_FILE}
       - GOOGLE_CLOUD_STORAGE_BUCKET=${GOOGLE_CLOUD_STORAGE_BUCKET}
-    depends_on:
-      - mongodb
+#    depends_on:
+#      - mongodb
     volumes:
       - ./src:/app/src
       - ./docs:/app/docs
