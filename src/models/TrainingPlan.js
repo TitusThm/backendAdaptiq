@@ -33,12 +33,7 @@ const trainingPlanSchema = new Schema({
             type: Schema.Types.ObjectId,
             ref: 'TrainingSession'
         }],
-        validate: {
-            validator: function(sessions) {
-                return sessions.length > 0;
-            },
-            message: 'Training plan must have at least one training session'
-        }
+        default: [] // Initialize as empty array
     },
     //Target goal for the plan
     goal: {
@@ -70,45 +65,15 @@ trainingPlanSchema.pre('save', function(next) {
 // Add a post-save hook to create default relationships if they don't exist
 trainingPlanSchema.post('save', async function(doc) {
     try {
-        const Goal = mongoose.model('Goal');
-        const TrainingSession = mongoose.model('TrainingSession');
         const Answer = mongoose.model('Answer');
-
-        // Create goal if it doesn't exist
-        if (!doc.goal) {
-            const goal = new Goal({
-                type: 'DURATION',
-                targetValue: 30,
-                startDate: doc.scheduledDate,
-                endDate: new Date(doc.scheduledDate.getTime() + (30 * 24 * 60 * 60 * 1000)),
-                targetTime: 30,
-                trainingPlan: doc._id
-            });
-            await goal.save();
-            doc.goal = goal._id;
-        }
-
-        // Create default training session if none exist
-        if (doc.trainingSessions.length === 0) {
-            const session = new TrainingSession({
-                type: 'RUNNING',
-                duration: 30,
-                distance: 5.0, // 5km for a default easy run
-                scheduledDate: doc.scheduledDate,
-                intensity: 'ZONE2',
-                description: 'Easy Run',
-                trainingPlan: doc._id
-            });
-            await session.save();
-            doc.trainingSessions = [session._id];
-        }
 
         // Create default answer if none exist
         if (doc.answers.length === 0) {
             const answer = new Answer({
                 question: 'workoutFrequency',
                 answer: '3-4',
-                trainingPlan: doc._id
+                trainingPlan: doc._id,
+                user: doc.user // Add the user reference
             });
             await answer.save();
             doc.answers = [answer._id];
