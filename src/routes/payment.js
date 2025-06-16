@@ -8,36 +8,42 @@ const router = express.Router();
 // It's used to redirect the user to Stripe's hosted payment page.
 router.post("/create-checkout-session", verifyToken, async (req, res) => {
     try {
-        console.log('Creating checkout session for user:', req.user._id);
+        // Get userId from the JWT token's sub field
+        const userId = req.user.sub;
+        console.log('Creating checkout session for user:', userId);
     
-    const session = await stripe.checkout.sessions.create({
-        payment_method_types: ['card'],
-        mode: 'subscription',
+        const session = await stripe.checkout.sessions.create({
+            payment_method_types: ['card'],
+            mode: 'subscription',
 
-        line_items: [
-            {
-                price: 'price_1RWETCPs998aXePCEHLtPTwl',
-                quantity: 1,
+            line_items: [
+                {
+                    price: 'price_1RWETCPs998aXePCEHLtPTwl',
+                    quantity: 1,
+                },
+            ],
+            // After a successful payment, Stripe will redirect to this URL
+            success_url: `${process.env.FRONTEND_URL}/success`,
+            // If the user cancels the payment, they'll be redirected here
+            // TODO: Create a cancel page in the frontend
+            cancel_url: `${process.env.FRONTEND_URL}/cancel`,
+
+            metadata: {
+                userId: userId,
             },
-        ],
-        // After a successful payment, Stripe will redirect to this URL
-        success_url: `${process.env.FRONTEND_URL}/success`,
-        // If the user cancels the payment, they'll be redirected here
-        // TODO: Create a cancel page in the frontend
-        cancel_url: `${process.env.FRONTEND_URL}/cancel`,
-
-        metadata: {
-            userId: req.user._id,
-        },
-    });
+        });
     
-    console.log('Checkout Session Details:');
-    console.log('- Session ID:', session.id);
-    console.log('- Metadata:', session.metadata);
-    console.log('- User ID in metadata:', session.metadata.userId);
+        // more detailed logging
+        console.log('Created Checkout Session with full details:');
+        console.log(JSON.stringify({
+            sessionId: session.id,
+            metadata: session.metadata,
+            userId: userId,
+            fullSession: session
+        }, null, 2));
 
-    // Send the URL to the frontend to redirect the user to Stripe's hosted payment page.
-    res.json({ url: session.url });
+        // Send the URL to the frontend to redirect the user to Stripe's hosted payment page.
+        res.json({ url: session.url });
     } catch (error) {
         console.error('Error creating checkout session:', error);
         console.error("Full error object:", error); // fürs Debuggen wichtig

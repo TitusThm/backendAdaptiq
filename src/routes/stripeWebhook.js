@@ -1,6 +1,9 @@
 import express from "express";
 import Stripe from "stripe";
 import dotenv from "dotenv";
+import User from "../models/User.js";
+import Subscription from "../models/Subscription.js";
+import StripePaymentDetails from "../models/StripePaymentDetails.js";
 
 dotenv.config();
 
@@ -32,24 +35,64 @@ router.post(
             case 'checkout.session.completed':
                 const session = event.data.object;
                 
-                // Log all session data
+                // Enhanced logging
+                console.log('Raw webhook event data:');
+                console.log(JSON.stringify(event, null, 2));
+                
                 console.log('Checkout Session Completed:');
                 console.log('- Session ID:', session.id);
                 console.log('- Customer Email:', session.customer_email);
                 console.log('- Customer:', session.customer);
                 console.log('- Subscription:', session.subscription);
                 console.log('- Payment Status:', session.payment_status);
-                console.log('Full session data:', JSON.stringify(session, null, 2));
-                console.log('- Metadata:', session.metadata);
+                console.log('- Raw Metadata:', JSON.stringify(session.metadata));
                 
                 if (session.metadata?.userId) {
                     console.log('User ID from metadata:', session.metadata.userId);
+                    
+                    try {
+                        // Find the user
+                        const user = await User.findById(session.metadata.userId);
+                        if (!user) {
+                            console.error('User not found:', session.metadata.userId);
+                            break;
+                        }
+
+                        // Update or create Stripe payment details
+                        let stripeDetails = await StripePaymentDetails.findOneAndUpdate(
+                            { user: user._id },
+                            {
+                                stripeCustomerId: session.customer,
+                                stripePaymentMethodId: session.subscription, // Using subscription ID as payment method ID
+                                user: user._id
+                            },
+                            { upsert: true, new: true }
+                        );
+
+                        // Update or create subscription
+                        let subscription = await Subscription.findOneAndUpdate(
+                            { user: user._id },
+                            {
+                                type: 'PREMIUM',
+                                startDate: new Date(),
+                                user: user._id
+                            },
+                            { upsert: true, new: true }
+                        );
+
+                        // Update user with subscription and stripe details
+                        user.subscription = subscription._id;
+                        user.stripePaymentDetails = stripeDetails._id;
+                        await user.save();
+
+                        console.log('Successfully updated user subscription to premium:', user._id);
+                    } catch (error) {
+                        console.error('Error updating subscription:', error);
+                    }
                 } else {
                     console.warn('No user ID found in metadata!');
-                    console.log('Full event data:', JSON.stringify(event, null, 2));
+                    console.log('Full session object:', JSON.stringify(session, null, 2));
                 }
-                
-                //TODO: Log that user has subscription to database
                 break;
 
             case 'customer.subscription.deleted':
@@ -57,7 +100,31 @@ router.post(
                 console.log('Subscription Deleted:');
                 console.log('- Subscription ID:', deletedSubscription.id);
                 console.log('- Customer:', deletedSubscription.customer);
-                //TODO: Abo beenden in DB
+                
+                try {
+                    // Find the user by Stripe customer ID
+                    const stripeDetails = await StripePaymentDetails.findOne({
+                        stripeCustomerId: deletedSubscription.customer
+                    }).populate('user');
+
+                    if (!stripeDetails || !stripeDetails.user) {
+                        console.error('No user found for customer:', deletedSubscription.customer);
+                        break;
+                    }
+
+                    // Update subscription to FREE
+                    await Subscription.findOneAndUpdate(
+                        { user: stripeDetails.user._id },
+                        {
+                            type: 'FREE',
+                            startDate: new Date()
+                        }
+                    );
+
+                    console.log('Successfully downgraded user subscription to free:', stripeDetails.user._id);
+                } catch (error) {
+                    console.error('Error handling subscription deletion:', error);
+                }
                 break;
 
             default:
