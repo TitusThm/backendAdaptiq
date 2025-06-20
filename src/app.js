@@ -13,7 +13,7 @@ import { verifyToken } from "./middleware/verifyToken.js";
 import answerRoutes from "./routes/answer.js";
 import userRoutes from "./routes/user.js";
 import chatRoutes from "./routes/chatRoutes.js";
-import trainingPlanRoutes from "./routes/trainingPlanRoutes.js";
+import trainingPlanRoutes from "./routes/trainingPlan.js";
 import activityRoutes from "./routes/activity.js";
 import paymentRoutes from "./routes/payment.js";
 import stripeWebhookRoutes from "./routes/stripeWebhook.js";

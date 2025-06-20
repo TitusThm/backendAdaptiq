@@ -5,7 +5,8 @@ const { Schema } = mongoose;
 export const ActivityType = {
     RUNNING: 'RUNNING',
     CYCLING: 'CYCLING',
-    SWIMMING: 'SWIMMING'
+    SWIMMING: 'SWIMMING',
+    REST: 'REST'
 };
 
 //Enum representing the heart rate zones
