@@ -33,7 +33,37 @@ const subscriptionSchema = new Schema({
     }
 });
 
-// Export the enum for use in other parts of the application
-export const SubscriptionTypes = SubscriptionType;
-//Export the model
+// Method to check if subscription is active
+subscriptionSchema.methods.isActive = async function() {
+    // If type is FREE, it's always active
+    if (this.type === SubscriptionType.FREE) return true;
+    
+    // If PREMIUM and no endDate, it's active
+    if (this.type === SubscriptionType.PREMIUM && !this.endDate) return true;
+    
+    // If PREMIUM with endDate, check if current date is before endDate
+    if (this.type === SubscriptionType.PREMIUM && this.endDate) {
+        const isExpired = new Date() >= this.endDate;
+        if (isExpired) {
+            this.type = SubscriptionType.FREE;
+            this.endDate = null;
+            await this.save();
+        }
+        return !isExpired;
+    }
+    
+    return false;
+};
+
+// Pre-save middleware to automatically downgrade expired subscriptions
+subscriptionSchema.pre('save', function(next) {
+    if (this.type === SubscriptionType.PREMIUM && this.endDate && new Date() >= this.endDate) {
+        this.type = SubscriptionType.FREE;
+        this.endDate = null;
+    }
+    next();
+});
+
+// Export the enum and model
+export { SubscriptionType };
 export default mongoose.model("Subscription", subscriptionSchema);
