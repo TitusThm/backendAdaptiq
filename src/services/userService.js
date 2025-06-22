@@ -128,6 +128,11 @@ export const getUser = async (userId) => {
       path: "authProviders",
       model: "AuthProvider",
       select: "provider",
+    })
+    .populate({
+      path: "subscription",
+      model: "Subscription",
+      select: "type startDate endDate",
     });
   return user;
 };
