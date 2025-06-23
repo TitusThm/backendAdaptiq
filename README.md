@@ -100,3 +100,26 @@ docker-compose stop
 
 ## API Documentation
 API documentation will be available at `/api-docs` when the server is running. 
+
+## Stripe CLI Setup
+To test and develop Stripe webhooks locally, the Stripe CLI is required.
+To run Stripe-related features (e.g. webhooks, test payments), you must be added to the **Stripe project** we're using.
+Please ask Jul R. to invite you to the Stripe dashboard.
+Once you're added, you can log in via the CLI and access the shared test data.
+
+1. Install Stripe
+    To test and develop Stripe webhooks locally, you'll need the [Stripe CLI](https://docs.stripe.com/stripe-cli?locale=de-DE&install-method=homebrew).
+    Follow the installation instructions for your platform (macOS, Windows, Linux) in the official documentation.
+
+2. Login
+    Once installed, login to your stripe account. 
+    ```bash
+    stripe login
+
+3. Forward Webhooks to Local Server
+    To forward events to the local webhook endpoint.
+    stripe listen --forward-to localhost:3000/api/webhook
+
+4. Set Webhook Secret
+    The CLI will print a whsec_... secret. Add it to your .env file:
+    STRIPE_WEBHOOK_SECRET=whsec_...
