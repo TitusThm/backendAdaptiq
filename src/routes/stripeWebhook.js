@@ -145,15 +145,13 @@ router.post(
                 const updatedSubscription = event.data.object;
                 console.log('Subscription Updated - Full Details:');
                 console.log(JSON.stringify(event.data.object, null, 2));
+                console.log('Previous Attributes:');
+                console.log(JSON.stringify(event.data.previous_attributes, null, 2));
                 console.log('- Subscription ID:', updatedSubscription.id);
                 console.log('- Customer:', updatedSubscription.customer);
                 console.log('- Status:', updatedSubscription.status);
                 console.log('- Cancel at period end:', updatedSubscription.cancel_at_period_end);
                 
-                // Get the current period end from the subscription items
-                const currentPeriodEnd = updatedSubscription.items.data[0]?.current_period_end;
-                console.log('- Current Period End:', currentPeriodEnd ? new Date(currentPeriodEnd * 1000) : 'Not found');
-
                 try {
                     // Find the user by Stripe customer ID
                     const stripeDetails = await StripePaymentDetails.findOne({
@@ -165,16 +163,47 @@ router.post(
                         break;
                     }
 
-                    // If subscription is marked to cancel at period end
-                    if (updatedSubscription.cancel_at_period_end && currentPeriodEnd) {
-                        await Subscription.findOneAndUpdate(
-                            { user: stripeDetails.user._id },
-                            {
-                                type: SubscriptionType.PREMIUM, // Keep as PREMIUM until end date
-                                endDate: new Date(currentPeriodEnd * 1000)
-                            }
-                        );
-                        console.log('Successfully set subscription end date for:', stripeDetails.user._id);
+                    // Handle subscription renewal or cancellation
+                    if (updatedSubscription.status === 'active') {
+                        const previousAttributes = event.data.previous_attributes || {};
+                        
+                        // Check if this is a renewal (previously was set to cancel)
+                        if (previousAttributes.cancel_at_period_end === true && 
+                            !updatedSubscription.cancel_at_period_end) {
+                            console.log('Subscription renewed for user:', stripeDetails.user._id);
+                            
+                            // Update subscription details
+                            await Subscription.findOneAndUpdate(
+                                { user: stripeDetails.user._id },
+                                {
+                                    type: SubscriptionType.PREMIUM,
+                                    startDate: new Date(updatedSubscription.start_date * 1000), // Convert from seconds (stripe format) to milliseconds
+                                    endDate: null // Remove end date since subscription was renewed
+                                }
+                            );
+
+                            // Update stripe payment details (in case anything changed)
+                            await StripePaymentDetails.findOneAndUpdate(
+                                { user: stripeDetails.user._id },
+                                {
+                                    stripeCustomerId: updatedSubscription.customer,
+                                    stripePaymentMethodId: updatedSubscription.default_payment_method,
+                                }
+                            );
+
+                            console.log('Successfully processed subscription renewal for:', stripeDetails.user._id);
+                        } else if (updatedSubscription.cancel_at_period_end) {
+                            // Subscription is still active but scheduled to cancel
+                            const currentPeriodEnd = updatedSubscription.current_period_end;
+                            await Subscription.findOneAndUpdate(
+                                { user: stripeDetails.user._id },
+                                {
+                                    type: SubscriptionType.PREMIUM,
+                                    endDate: new Date(currentPeriodEnd * 1000)
+                                }
+                            );
+                            console.log('Successfully set subscription end date for:', stripeDetails.user._id);
+                        }
                     }
                 } catch (error) {
                     console.error('Error handling subscription update:', error);
