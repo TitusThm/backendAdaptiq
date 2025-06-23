@@ -193,13 +193,16 @@ router.post(
 
                             console.log('Successfully processed subscription renewal for:', stripeDetails.user._id);
                         } else if (updatedSubscription.cancel_at_period_end) {
-                            // Subscription is still active but scheduled to cancel
-                            const currentPeriodEnd = updatedSubscription.current_period_end;
+                            // Subscription is being cancelled at period end
+                            console.log('Subscription scheduled for cancellation for user:', stripeDetails.user._id);
+                            console.log('Cancel at:', new Date(updatedSubscription.cancel_at * 1000));
+                            
+                            // Update subscription with end date from cancel_at
                             await Subscription.findOneAndUpdate(
                                 { user: stripeDetails.user._id },
                                 {
                                     type: SubscriptionType.PREMIUM,
-                                    endDate: new Date(currentPeriodEnd * 1000)
+                                    endDate: new Date(updatedSubscription.cancel_at * 1000) // Use cancel_at for the end date
                                 }
                             );
                             console.log('Successfully set subscription end date for:', stripeDetails.user._id);
