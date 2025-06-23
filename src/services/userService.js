@@ -128,7 +128,18 @@ export const getUser = async (userId) => {
       path: "authProviders",
       model: "AuthProvider",
       select: "provider",
+    })
+    .populate({
+      path: "subscription",
+      model: "Subscription",
+      select: "type startDate endDate",
     });
+
+  // Check if subscription is active and update if needed
+  if (user?.subscription) {
+    await user.subscription.isActive();
+  }
+
   return user;
 };
 
