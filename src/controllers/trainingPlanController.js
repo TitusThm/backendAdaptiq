@@ -134,4 +134,34 @@ export const exportTrainingPlan = async (req, res) => {
         console.error('Error exporting training plan:', error);
         res.status(500).json({ error: 'Failed to export training plan', details: error.message });
     }
+};
+
+// Get the next scheduled (not completed) training session for the current user
+export const getNextTrainingSession = async (req, res) => {
+    try {
+        const userId = req.user.sub;
+        if (!userId) {
+            return res.status(401).json({ error: 'User not authenticated' });
+        }
+        // Find the user's training plan
+        const trainingPlan = await TrainingPlan.findOne({ user: userId }).populate({
+            path: 'trainingSessions',
+            options: { sort: { scheduledDate: 1 } }
+        });
+        if (!trainingPlan || !trainingPlan.trainingSessions || trainingPlan.trainingSessions.length === 0) {
+            return res.status(404).json({ error: 'No training sessions found' });
+        }
+        // Find the next session: scheduledDate >= now and not completed
+        const now = new Date();
+        const nextSession = trainingPlan.trainingSessions.find(session => {
+            return new Date(session.scheduledDate) >= now && !session.completed;
+        });
+        if (!nextSession) {
+            return res.status(404).json({ error: 'No upcoming training session found' });
+        }
+        res.json(nextSession);
+    } catch (error) {
+        console.error('Error fetching next training session:', error);
+        res.status(500).json({ error: 'Failed to fetch next training session', details: error.message });
+    }
 }; 
