@@ -7,6 +7,7 @@ import TrainingSession from '../models/TrainingSession.js';
 import Goal from '../models/Goal.js';
 import { verifyToken } from '../middleware/verifyToken.js';
 import User from '../models/User.js';
+import { getNextTrainingSession } from '../controllers/trainingPlanController.js';
 
 const router = express.Router();
 const __filename = fileURLToPath(import.meta.url);
@@ -265,5 +266,8 @@ router.post('/import-from-json', verifyToken, async (req, res) => {
         });
     }
 });
+
+// Add route to get the next scheduled training session for the current user
+router.get('/next-session', verifyToken, getNextTrainingSession);
 
 export default router; 
