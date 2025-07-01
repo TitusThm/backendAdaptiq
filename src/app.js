@@ -18,6 +18,7 @@ import activityRoutes from "./routes/activity.js";
 import paymentRoutes from "./routes/payment.js";
 import stripeWebhookRoutes from "./routes/stripeWebhook.js";
 import { Storage } from "@google-cloud/storage";
+import trainingSessionRoutes from "./routes/trainingSessionRoutes.js";
 
 dotenv.config();
 
@@ -92,6 +93,9 @@ app.use("/api/chat", chatRoutes);
 
 // Training plan routes
 app.use("/api/training-plans", trainingPlanRoutes);
+
+// Training session routes
+app.use("/api/training-sessions", trainingSessionRoutes);
 
 // Activity routes
 app.use("/api/activities", activityRoutes);
