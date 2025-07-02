@@ -62,6 +62,7 @@ export const createTrainingPlan = async (req, res) => {
         // Create default training session for the plan
         const session = new TrainingSession({
             type: ActivityTypes.RUNNING,
+            title: 'Easy Run',
             duration: 30,
             distance: 5.0, // 5km for a default easy run
             scheduledDate: new Date(scheduledDate),

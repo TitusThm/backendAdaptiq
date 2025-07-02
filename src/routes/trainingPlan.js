@@ -68,6 +68,7 @@ router.post('/', verifyToken, async (req, res) => {
             // Create default training session
             const session = new TrainingSession({
                 type: 'RUNNING',
+                title: 'Easy Run',
                 duration: 30,
                 distance: 5.0,
                 scheduledDate: new Date(scheduledDate),
@@ -165,6 +166,7 @@ router.post('/import-from-json', verifyToken, async (req, res) => {
                     try {
                         const newSession = await TrainingSession.create({
                             ...session,
+                            title: session.title || `Imported Session`,
                             scheduledDate: new Date(session.scheduledDate),
                             trainingPlan: trainingPlan._id
                         });
