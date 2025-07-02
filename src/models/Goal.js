@@ -29,7 +29,7 @@ const goalSchema = new Schema({
         required: true
     },
     targetTime: {
-        type: Number
+        type: String
     },
     //====Relationships====
     //Link to the training plan this goal belongs to (required), ensures one-to-one relationship
