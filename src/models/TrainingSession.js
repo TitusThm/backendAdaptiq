@@ -6,6 +6,7 @@ export const ActivityType = {
     RUNNING: 'RUNNING',
     CYCLING: 'CYCLING',
     SWIMMING: 'SWIMMING',
+    MULTI_SPORT: 'MULTI_SPORT',
     REST: 'REST'
 };
 
@@ -25,6 +26,11 @@ const trainingSessionSchema = new Schema({
         type: String,
         enum: Object.values(ActivityType),
         required: true
+    },
+    title: {
+        type: String,
+        required: true,
+        default: 'Workout'
     },
     duration: {
         type: Number, // Integer in minutes
