@@ -26,7 +26,9 @@ const activitySchema = new Schema({
         required: true,
         validate: {
             validator: function(value) {
-                return this.startTime < value;
+                // For updates, this.startTime might not be available
+                const startTime = this.startTime || this.getUpdate().$set.startTime;
+                return new Date(startTime) < new Date(value);
             },
             message: 'End time must be after start time'
         }
