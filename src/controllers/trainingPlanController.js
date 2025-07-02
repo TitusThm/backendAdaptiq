@@ -152,10 +152,13 @@ export const getNextTrainingSession = async (req, res) => {
         if (!trainingPlan || !trainingPlan.trainingSessions || trainingPlan.trainingSessions.length === 0) {
             return res.status(404).json({ error: 'No training sessions found' });
         }
-        // Find the next session: scheduledDate >= now and not completed
+        // Find the next session: scheduledDate is today or in the future, and not completed
         const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const nextSession = trainingPlan.trainingSessions.find(session => {
-            return new Date(session.scheduledDate) >= now && !session.completed;
+            const sessionDate = new Date(session.scheduledDate);
+            // Compare only the date part for today, or any future date
+            return ((sessionDate >= today) && !session.completed);
         });
         if (!nextSession) {
             return res.status(404).json({ error: 'No upcoming training session found' });

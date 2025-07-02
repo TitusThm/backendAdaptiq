@@ -6,6 +6,7 @@ export const ActivityType = {
     RUNNING: 'RUNNING',
     CYCLING: 'CYCLING',
     SWIMMING: 'SWIMMING',
+    MULTI_SPORT: 'MULTI_SPORT',
     REST: 'REST'
 };
 
