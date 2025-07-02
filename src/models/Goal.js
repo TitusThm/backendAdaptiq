@@ -3,14 +3,17 @@ const { Schema } = mongoose;
 
 //Enum representing the different types of goals
 const GoalType = {
-    DISTANCE: 'DISTANCE',   // Total distance goal (e.g., run 100km)
-    SESSION: 'SESSION',     // Number of sessions goal (e.g., complete 20 workouts)
-    DURATION: 'DURATION'    // Total time goal (e.g., exercise for 1000 minutes)
+    MARATHON: 'MARATHON',           // Marathon event
+    HALF_MARATHON: 'HALF_MARATHON', // Half marathon event
+    TRIATHLON: 'TRIATHLON',         // Triathlon event
+    SWIMMING_EVENT: 'SWIMMING_EVENT', // Swimming event
+    CYCLING_EVENT: 'CYCLING_EVENT',   // Cycling event
+    GENERAL_FITNESS: 'GENERAL_FITNESS' // General fitness goal
 };
 
 //Schema for a goal
 const goalSchema = new Schema({
-    //Type of goal (distance, session, duration)
+    //Type of goal (see GoalType enum)
     type: {
         type: String,
         enum: Object.values(GoalType),
