@@ -1,5 +1,5 @@
 import express from 'express';
-import { getTrainingPlans, createTrainingPlan, exportTrainingPlan, generateTrainingPlan } from '../controllers/trainingPlanController.js';
+import { getTrainingPlans, createTrainingPlan, exportTrainingPlan, generateTrainingPlan, getNextTrainingSession } from '../controllers/trainingPlanController.js';
 import { verifyToken } from '../middleware/verifyToken.js';
 
 const router = express.Router();
@@ -12,5 +12,6 @@ router.get('/', getTrainingPlans);
 router.post('/', createTrainingPlan);
 router.get('/export', exportTrainingPlan);
 router.post('/generate', generateTrainingPlan);
+router.get('/next-session', getNextTrainingSession);
 
 export default router; 
