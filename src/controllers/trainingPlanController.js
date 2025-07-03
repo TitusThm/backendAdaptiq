@@ -299,6 +299,8 @@ export const generateTrainingPlan = async (req, res) => {
   }
 };
 
+
+
 async function importTrainingPlanForUser(userId, data) {
     console.log('=== Starting Import Process ===');
     // Check if user exists
