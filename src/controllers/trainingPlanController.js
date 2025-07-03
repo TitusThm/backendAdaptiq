@@ -5,6 +5,7 @@ import OpenAI from "openai";
 import dotenv from "dotenv";
 import User from '../models/User.js';
 import Goal from '../models/Goal.js';
+import ical from 'ical-generator';
 dotenv.config();
 
 const openai = new OpenAI({
@@ -112,6 +113,57 @@ export const createTrainingPlan = async (req, res) => {
     } catch (error) {
         console.error('Error creating/updating training plan:', error);
         res.status(500).json({ error: 'Failed to create/update training plan', details: error.message });
+    }
+};
+
+export const exportTrainingPlanICS = async (req, res) => {
+    try {
+        const userId = req.user.sub;
+        if (!userId) {
+            return res.status(401).json({ error: 'User not authenticated' });
+        }
+
+        const trainingPlan = await TrainingPlan.findOne({ user: userId })
+            .populate({
+                path: 'trainingSessions',
+                options: { sort: { scheduledDate: 1 } }
+            });
+
+        if (!trainingPlan) {
+            return res.status(404).json({ error: 'No training plan found' });
+        }
+
+        const now = new Date();
+        const relevantSessions = trainingPlan.trainingSessions.filter(session => {
+        const sessionDate = new Date(session.scheduledDate);
+        return sessionDate >= now;
+        });
+
+        const calendar = ical({ name: 'My Training Plan' });
+
+        relevantSessions.forEach(session => {
+            const start = new Date(session.scheduledDate);
+            const durationMinutes = session.duration || 60;
+            const end = new Date(start.getTime() + durationMinutes * 60000);
+
+            // Ensure start and end are valid dates
+            if (!isNaN(start) && !isNaN(end)) {
+                calendar.createEvent({
+                    start,
+                    end,
+                    summary: session.type || 'Training Session',
+                    description: session.description || '',
+                    location: '',
+                });
+            }
+        });
+
+        res.setHeader('Content-Type', 'text/calendar');
+        res.setHeader('Content-Disposition', 'attachment; filename=\"training-schedule.ics\"');
+        res.send(calendar.toString());
+    } catch (error) {
+        console.error('Error exporting training plan as ICS:', error);
+        res.status(500).json({ error: 'Failed to export training plan as ICS', details: error.message });
     }
 };
 
