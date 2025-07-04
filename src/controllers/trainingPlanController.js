@@ -38,78 +38,6 @@ export const getTrainingPlans = async (req, res) => {
     }
 };
 
-export const createTrainingPlan = async (req, res) => {
-    try {
-        const { scheduledDate, description } = req.body;
-        const userId = req.user.sub;
-
-        if (!userId) {
-            console.error('No user ID found in token');
-            return res.status(401).json({ error: 'User not authenticated' });
-        }
-
-        // Call OpenAI with your prompt template and variables
-    const openaiResponse = await openai.responses.create({
-        prompt: {
-          id: "pmpt_6865250f55bc8196841d2c4c14ab562a025a5e49e862b4f6",
-          version: "3",
-          variables: {
-            fitnessstatus: req.body.fitnessstatus,
-            workoutfrequency: req.body.workoutfrequency,
-            specialevent: req.body.specialevent,
-            eventdate: req.body.eventdate,
-            sportstoimprove: req.body.sportstoimprove,
-            healthissues: req.body.healthissues,
-            targettime: req.body.targettime,
-            today: new Date().toISOString().split('T')[0],
-          }
-        }
-      });
-  
-      const planData = openaiResponse.data; // or wherever your API returns its content
-  
-      // Assume planData contains an array of sessions
-      const trainingSessions = await Promise.all(
-        planData.sessions.map(async session => {
-          const newSession = new TrainingSession({
-            user: userId,
-            type: session.type,
-            distance: session.distance,
-            duration: session.duration,
-            intensity: session.intensity,
-            description: session.description,
-            scheduledDate: new Date(session.date),
-            completed: false
-          });
-          await newSession.save();
-          return newSession._id;
-        })
-      );
-  
-      // Create the new training plan
-      const trainingPlan = new TrainingPlan({
-        user: userId,
-        scheduledDate: new Date(scheduledDate),
-        description: description || 'AI-Generated Training Plan',
-        trainingSessions
-      });
-  
-      await trainingPlan.save();
-
-                
-        // Fetch the complete training plan with all relationships
-        const populatedPlan = await TrainingPlan.findById(trainingPlan._id)
-            .populate('trainingSessions')
-            .populate('goal')
-            .populate('answers');
-
-        res.status(201).json(populatedPlan);
-    } catch (error) {
-        console.error('Error creating/updating training plan:', error);
-        res.status(500).json({ error: 'Failed to create/update training plan', details: error.message });
-    }
-};
-
 export const exportTrainingPlanICS = async (req, res) => {
     try {
         const userId = req.user.sub;
@@ -158,54 +86,6 @@ export const exportTrainingPlanICS = async (req, res) => {
     } catch (error) {
         console.error('Error exporting training plan as ICS:', error);
         res.status(500).json({ error: 'Failed to export training plan as ICS', details: error.message });
-    }
-};
-
-export const exportTrainingPlan = async (req, res) => {
-    try {
-        const userId = req.user.sub;
-        
-        if (!userId) {
-            console.error('No user ID found in token');
-            return res.status(401).json({ error: 'User not authenticated' });
-        }
-
-        // Get the user's training plan with populated sessions
-        const trainingPlan = await TrainingPlan.findOne({ user: userId })
-            .populate({
-                path: 'trainingSessions',
-                options: { sort: { scheduledDate: 1 } }
-            });
-
-        if (!trainingPlan) {
-            return res.status(404).json({ error: 'No training plan found' });
-        }
-
-        // Filter sessions from now until the plan's scheduled date
-        const now = new Date();
-        const endDate = new Date(trainingPlan.scheduledDate);
-        const relevantSessions = trainingPlan.trainingSessions.filter(session => {
-            const sessionDate = new Date(session.scheduledDate);
-            return sessionDate >= now && sessionDate <= endDate;
-        });
-
-        // Create CSV content
-        const csvHeader = 'Date,Type,Distance (km),Duration (min),Intensity,Description\n';
-        const csvRows = relevantSessions.map(session => {
-            const date = new Date(session.scheduledDate).toLocaleDateString('en-CA');
-            return `${date},${session.type},${session.distance},${session.duration},${session.intensity},"${session.description}"`;
-        });
-        const csvContent = csvHeader + csvRows.join('\n');
-
-        // Set headers for file download
-        res.setHeader('Content-Type', 'text/csv');
-        res.setHeader('Content-Disposition', 'attachment; filename=training-plan.csv');
-        
-        // Send the CSV content
-        res.send(csvContent);
-    } catch (error) {
-        console.error('Error exporting training plan:', error);
-        res.status(500).json({ error: 'Failed to export training plan', details: error.message });
     }
 };
 

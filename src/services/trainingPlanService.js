@@ -19,56 +19,6 @@ export async function getTrainingPlansForUser(userId) {
     .populate('answers');
 }
 
-export async function createTrainingPlanForUser(userId, body) {
-  const { scheduledDate, description } = body;
-  // Call OpenAI with your prompt template and variables
-  const openaiResponse = await openai.responses.create({
-    prompt: {
-      id: "pmpt_6865250f55bc8196841d2c4c14ab562a025a5e49e862b4f6",
-      version: "3",
-      variables: {
-        fitnessstatus: body.fitnessstatus,
-        workoutfrequency: body.workoutfrequency,
-        specialevent: body.specialevent,
-        eventdate: body.eventdate,
-        sportstoimprove: body.sportstoimprove,
-        healthissues: body.healthissues,
-        targettime: body.targettime,
-        today: new Date().toISOString().split('T')[0],
-      }
-    }
-  });
-  const planData = openaiResponse.data;
-  const trainingSessions = await Promise.all(
-    planData.sessions.map(async session => {
-      const newSession = new TrainingSession({
-        user: userId,
-        type: session.type,
-        distance: session.distance,
-        duration: session.duration,
-        intensity: session.intensity,
-        description: session.description,
-        scheduledDate: new Date(session.date),
-        completed: false
-      });
-      await newSession.save();
-      return newSession._id;
-    })
-  );
-  const trainingPlan = new TrainingPlan({
-    user: userId,
-    scheduledDate: new Date(scheduledDate),
-    description: description || 'AI-Generated Training Plan',
-    trainingSessions
-  });
-  await trainingPlan.save();
-  const populatedPlan = await TrainingPlan.findById(trainingPlan._id)
-    .populate('trainingSessions')
-    .populate('goal')
-    .populate('answers');
-  return populatedPlan;
-}
-
 export async function exportTrainingPlanICSForUser(userId) {
   const trainingPlan = await TrainingPlan.findOne({ user: userId })
     .populate({
@@ -97,27 +47,6 @@ export async function exportTrainingPlanICSForUser(userId) {
     }
   });
   return calendar.toString();
-}
-
-export async function exportTrainingPlanCSVForUser(userId) {
-  const trainingPlan = await TrainingPlan.findOne({ user: userId })
-    .populate({
-      path: 'trainingSessions',
-      options: { sort: { scheduledDate: 1 } }
-    });
-  if (!trainingPlan) throw new Error('No training plan found');
-  const now = new Date();
-  const endDate = new Date(trainingPlan.scheduledDate);
-  const relevantSessions = trainingPlan.trainingSessions.filter(session => {
-    const sessionDate = new Date(session.scheduledDate);
-    return sessionDate >= now && sessionDate <= endDate;
-  });
-  const csvHeader = 'Date,Type,Distance (km),Duration (min),Intensity,Description\n';
-  const csvRows = relevantSessions.map(session => {
-    const date = new Date(session.scheduledDate).toLocaleDateString('en-CA');
-    return `${date},${session.type},${session.distance},${session.duration},${session.intensity},"${session.description}"`;
-  });
-  return csvHeader + csvRows.join('\n');
 }
 
 export async function getNextTrainingSessionForUser(userId) {
