@@ -6,6 +6,7 @@ import dotenv from "dotenv";
 import User from '../models/User.js';
 import Goal from '../models/Goal.js';
 import ical from 'ical-generator';
+import * as trainingPlanService from '../services/trainingPlanService.js';
 dotenv.config();
 
 const openai = new OpenAI({
@@ -14,7 +15,6 @@ const openai = new OpenAI({
 
 export const getTrainingPlans = async (req, res) => {
     try {
-        console.log('Getting training plan for user:', req.user);
         const userId = req.user.sub;
         
         if (!userId) {
@@ -23,13 +23,7 @@ export const getTrainingPlans = async (req, res) => {
         }
 
         console.log('Fetching training plan for user:', userId);
-        const trainingPlan = await TrainingPlan.findOne({ user: userId })
-            .populate({
-                path: 'trainingSessions',
-                options: { sort: { scheduledDate: 1 } }
-            })
-            .populate('goal')
-            .populate('answers');
+        const trainingPlan = await trainingPlanService.getTrainingPlansForUser(userId);
 
         if (!trainingPlan) {
             console.log('No training plan found, creating default plan');
@@ -286,7 +280,7 @@ export const generateTrainingPlan = async (req, res) => {
 
     // Import and save the plan for the user
     const userId = req.user.sub;
-    const populatedPlan = await importTrainingPlanForUser(userId, planData);
+    const populatedPlan = await trainingPlanService.importTrainingPlanForUser(userId, planData);
 
     res.json({
       success: true,
@@ -297,120 +291,4 @@ export const generateTrainingPlan = async (req, res) => {
     console.error("Error generating training plan:", error);
     res.status(500).json({ error: error.message });
   }
-};
-
-
-
-async function importTrainingPlanForUser(userId, data) {
-    console.log('=== Starting Import Process ===');
-    // Check if user exists
-    const user = await User.findById(userId);
-    if (!user) {
-        console.error('User not found:', userId);
-        throw new Error('User not found');
-    }
-    console.log('User found:', user._id);
-
-    // Check if user already has a training plan
-    const existingPlan = await TrainingPlan.findOne({ user: userId });
-    if (existingPlan) {
-        console.log('User already has a training plan:', existingPlan._id);
-        // Delete existing plan and its related data
-        await TrainingSession.deleteMany({ trainingPlan: existingPlan._id });
-        await Goal.findOneAndDelete({ trainingPlan: existingPlan._id });
-        await TrainingPlan.findByIdAndDelete(existingPlan._id);
-        console.log('Deleted existing training plan and related data');
-    }
-
-    // Get the training plan data from argument
-    if (!data || !data.trainingPlan) {
-        console.error('Invalid training plan data in argument');
-        throw new Error('Missing or invalid training plan data');
-    }
-    console.log('Training plan data received:', data);
-
-    // Create the training plan first
-    console.log('Creating training plan...');
-    const trainingPlan = await TrainingPlan.create({
-        scheduledDate: new Date(data.trainingPlan.scheduledDate),
-        description: data.trainingPlan.description,
-        user: userId,
-        streak: 0,
-        completed: false,
-        trainingSessions: [],
-        goal: null
-    });
-    console.log('Created training plan:', trainingPlan._id);
-
-    // Create the training sessions
-    console.log('Creating training sessions...');
-    const sessions = await Promise.all(
-        data.trainingPlan.trainingSessions.map(async (session, index) => {
-            try {
-                const newSession = await TrainingSession.create({
-                    ...session,
-                    title: session.title || `Imported Session`,
-                    scheduledDate: new Date(session.scheduledDate),
-                    trainingPlan: trainingPlan._id
-                });
-                console.log(`Created session ${index + 1}:`, newSession._id);
-                return newSession;
-            } catch (sessionError) {
-                console.error(`Error creating session ${index + 1}:`, sessionError);
-                throw sessionError;
-            }
-        })
-    );
-    console.log('Created all training sessions');
-
-    // Update the training plan with session references
-    console.log('Updating training plan with session references...');
-    await TrainingPlan.findByIdAndUpdate(trainingPlan._id, {
-        trainingSessions: sessions.map(s => s._id)
-    });
-    console.log('Updated training plan with session references');
-
-    // Create and link the goal
-    console.log('Creating goal...');
-    let goal = await Goal.findOne({ trainingPlan: trainingPlan._id });
-    if (goal) {
-        // Update existing goal
-        console.log('Updating existing goal:', goal._id);
-        goal = await Goal.findByIdAndUpdate(goal._id, {
-            ...data.trainingPlan.goal,
-            startDate: new Date(data.trainingPlan.goal.startDate),
-            endDate: new Date(data.trainingPlan.goal.endDate)
-        }, { new: true });
-    } else {
-        // Create new goal
-        console.log('Creating new goal');
-        goal = await Goal.create({
-            ...data.trainingPlan.goal,
-            startDate: new Date(data.trainingPlan.goal.startDate),
-            endDate: new Date(data.trainingPlan.goal.endDate),
-            trainingPlan: trainingPlan._id
-        });
-    }
-    console.log('Goal created/updated:', goal._id);
-
-    // Update the training plan with the goal reference
-    console.log('Updating training plan with goal reference...');
-    await TrainingPlan.findByIdAndUpdate(trainingPlan._id, { goal: goal._id });
-    console.log('Updated training plan with goal reference');
-
-    // Update user's current training plan
-    console.log('Updating user with training plan...');
-    await User.findByIdAndUpdate(userId, { trainingPlan: trainingPlan._id });
-    console.log('Updated user with training plan');
-
-    // Fetch the complete training plan with all relationships
-    console.log('Fetching populated training plan...');
-    const populatedPlan = await TrainingPlan.findById(trainingPlan._id)
-        .populate('trainingSessions')
-        .populate('goal')
-        .populate('answers');
-    console.log('Successfully fetched populated plan');
-
-    console.log('=== Import Process Completed Successfully ===');
-    return populatedPlan;
-} 
+}; 
