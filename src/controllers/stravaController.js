@@ -5,9 +5,10 @@ import { ActivityTypes } from '../models/TrainingSession.js';
 
 export const exchangeToken = async (req, res) => {
   try {
-    const { code } = req.query;
+    const { code } = req.body;
 
     console.log("code", code);
+    console.log("current request user", req.user);
 
     const response = await axios.post(stravaConfig.authUrl, {
       client_id: stravaConfig.clientId,
@@ -74,7 +75,8 @@ export const exchangeToken = async (req, res) => {
         dataSource: Sources.STRAVA,
         lastUpdate: new Date(),
         route: act.map?.polyline || null,
-        user: "6836e62def30db6d7610dc50"
+        user: req.user.sub,
+        
       };
 
       try {
@@ -85,8 +87,7 @@ export const exchangeToken = async (req, res) => {
       }
     }
 
-    const frontendUrl = 'http://localhost:5173';
-    res.redirect(`${frontendUrl}/dashboard?stravaSync=success`);
+    res.json({ success: true, message: "Strava activities imported" });
   } catch (err) {
     console.error('Strava callback error:', err.message);
     res.status(500).json({ error: 'Error in Strava callback process' });
