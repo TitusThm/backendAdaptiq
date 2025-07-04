@@ -87,10 +87,7 @@ export const exchangeToken = async (req, res) => {
       }
     }
 
-    const frontendUrl = 'http://localhost:5173';
-    // update this to integrate fronent toast notification
-    //res.redirect(`${frontendUrl}/dashboard?stravaSync=success`);
-    res.redirect(`${frontendUrl}`);
+    res.json({ success: true, message: "Strava activities imported" });
   } catch (err) {
     console.error('Strava callback error:', err.message);
     res.status(500).json({ error: 'Error in Strava callback process' });
