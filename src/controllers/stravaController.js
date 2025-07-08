@@ -60,6 +60,11 @@ export const exchangeToken = async (req, res) => {
     // Save activities to DB with proper schema mapping
     for (const act of activities.data) {
       console.log(`Processing activity: ${act.name} (${act.type})`);
+      console.log(`  Route data available: ${act.map?.summary_polyline ? 'YES' : 'NO'}`);
+      if (act.map?.summary_polyline) {
+        console.log(`  Polyline length: ${act.map.summary_polyline.length} characters`);
+      }
+
       const activity = {
         type: mapStravaType(act.type),
         startTime: new Date(act.start_date),
@@ -74,14 +79,15 @@ export const exchangeToken = async (req, res) => {
         stravaID: act.id,
         dataSource: Sources.STRAVA,
         lastUpdate: new Date(),
-        route: act.map?.polyline || null,
+        route: act.map?.summary_polyline || null,
         user: req.user.sub,
         
       };
 
       try {
-        await Activity.create(activity);
+        const savedActivity = await Activity.create(activity);
         console.log(`Saved activity: ${act.name}`);
+        console.log(`  Route saved: ${savedActivity.route ? 'YES' : 'NO'}`);
       } catch (err) {
         console.error('Error saving activity:', err.message);
       }
