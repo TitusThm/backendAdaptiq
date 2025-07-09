@@ -79,16 +79,16 @@ export const exchangeToken = async (req, res) => {
         console.log(`Saved activity: ${act.name}`);
         console.log(`  Route saved: ${savedActivity.route ? 'YES' : 'NO'}`);
         
-        // Attempt automatic session matching for Strava activities
+        // Auto-match Strava activities with training sessions
         try {
           const matchResult = await matchActivityWithSession(savedActivity, req.user.sub);
           if (matchResult?.matched) {
             console.log(`Matched Strava activity "${act.name}" with training session:`, matchResult);
-            matchedSessions.push(matchResult);
+            matchedSessions.push(matchResult); // For frontend notification
           }
         } catch (matchError) {
           console.error('Error during automatic session matching for Strava activity:', matchError);
-          // Don't fail the import if session matching fails
+          // Don't fail import if matching fails
         }
       } catch (err) {
         console.error('Error saving activity:', err.message);

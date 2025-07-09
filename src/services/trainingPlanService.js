@@ -159,13 +159,17 @@ export async function importTrainingPlanForUser(userId, data) {
 }
 
 /**
- * Automatically match an activity with scheduled training sessions
- * Finds sessions on the same date with matching type and sufficient distance/duration
- * Marks matching sessions as completed and links them to the activity
+ * Auto-matches completed activities with scheduled training sessions
  * 
- * @param {Object} activity - The activity that was just created
- * @param {string} userId - The user ID who owns the activity
- * @returns {Object|null} Information about matched session or null if no match
+ * Matching criteria:
+ * - Same date and activity type
+ * - Session not completed and not linked to another activity  
+ * - Activity achieves ≥90% of planned distance AND duration
+ * - First matching session wins
+ * 
+ * @param {Object} activity - Created activity (distance in meters, duration in seconds)
+ * @param {string} userId - User ID
+ * @returns {Object|null} Match result with session/activity details, or null
  */
 export async function matchActivityWithSession(activity, userId) {
   try {
@@ -180,41 +184,38 @@ export async function matchActivityWithSession(activity, userId) {
       return null;
     }
 
-    // Convert activity start time to date for comparison
+    // Normalize dates for comparison (ignore time)
     const activityDate = new Date(activity.startTime);
     activityDate.setHours(0, 0, 0, 0);
 
-    // Find sessions scheduled for the same date
+    // Find candidate sessions: same date, same type, not completed, not linked
     const candidateSessions = trainingPlan.trainingSessions.filter(session => {
       const sessionDate = new Date(session.scheduledDate);
       sessionDate.setHours(0, 0, 0, 0);
       
-      const dateMatch = sessionDate.getTime() === activityDate.getTime();
-      const typeMatch = session.type === activity.type;
-      const notCompleted = !session.completed;
-      const noActivity = !session.activity;
-      
-      return dateMatch && typeMatch && notCompleted && noActivity;
+      return sessionDate.getTime() === activityDate.getTime() && 
+             session.type === activity.type && 
+             !session.completed && 
+             !session.activity;
     });
 
     if (!candidateSessions.length) {
       return null;
     }
 
-    // Check each candidate session for distance and duration match
+    // Check performance criteria for each candidate (first match wins)
     for (const session of candidateSessions) {
       const matchResult = checkSessionMatch(activity, session);
       
       if (matchResult.matches) {
         console.log('Auto-match success:', session.title, `(${session.type})`);
 
-        // Mark session as completed and link to activity
+        // Update database: mark session completed and link bidirectionally
         await TrainingSession.findByIdAndUpdate(session._id, {
           completed: true,
           activity: activity._id
         });
 
-        // Update activity to reference the training session
         await activity.constructor.findByIdAndUpdate(activity._id, {
           trainingSession: session._id
         });
@@ -243,35 +244,33 @@ export async function matchActivityWithSession(activity, userId) {
 
   } catch (error) {
     console.error('Error in matchActivityWithSession:', error);
-    return null;
+    return null; // Fail gracefully
   }
 }
 
 /**
- * Check if an activity matches a training session's requirements
- * Activity must meet or exceed the planned distance and duration (with some tolerance)
+ * Checks if activity meets session performance criteria (≥90% of planned distance AND duration)
  * 
- * @param {Object} activity - The completed activity
- * @param {Object} session - The planned training session
- * @returns {Object} Match result with details
+ * @param {Object} activity - Activity (distance in meters, duration in seconds)
+ * @param {Object} session - Session (distance in km, duration in minutes)
+ * @returns {Object} Match result with boolean flags and percentages
  */
 function checkSessionMatch(activity, session) {
-  const tolerance = 0.10; // 10% tolerance (user specified -5% to -10%, we'll use -10%)
+  const tolerance = 0.10; // 10% tolerance (90% minimum required)
   
-  // Convert activity duration from seconds to minutes for comparison
+  // Convert units: activity (meters, seconds) → session (km, minutes)
   const activityDurationMinutes = activity.duration / 60;
-  
-  // Convert activity distance from meters to kilometers for comparison
   const activityDistanceKm = activity.distance / 1000;
   
-  // Calculate minimum required values (90% of planned)
+  // Calculate 90% thresholds
   const minRequiredDistance = session.distance * (1 - tolerance);
   const minRequiredDuration = session.duration * (1 - tolerance);
   
+  // Check criteria
   const distanceMatch = activityDistanceKm >= minRequiredDistance;
   const durationMatch = activityDurationMinutes >= minRequiredDuration;
   
-  // Log only if there's a potential match or issue
+  // Log failures for debugging
   if (!distanceMatch || !durationMatch) {
     console.log('Match criteria not met:', 
       !distanceMatch ? `distance ${activityDistanceKm}km < ${minRequiredDistance}km` : '',

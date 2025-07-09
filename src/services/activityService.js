@@ -41,16 +41,15 @@ export const createActivity = async ({
         const savedActivity = await activity.save();
         console.log('Activity created successfully');
         
-        // Attempt automatic session matching
+        // Auto-match with training sessions (best-effort, won't fail activity creation)
         try {
             const matchResult = await matchActivityWithSession(savedActivity, user);
             if (matchResult?.matched) {
-                // Add match information to the saved activity object for the response
-                savedActivity.autoMatchResult = matchResult;
+                savedActivity.autoMatchResult = matchResult; // For frontend notification
             }
         } catch (matchError) {
             console.error('Auto-match error:', matchError.message);
-            // Don't fail the activity creation if session matching fails
+            // Don't fail activity creation if matching fails
         }
         
         return savedActivity;
