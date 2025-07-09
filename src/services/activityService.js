@@ -1,4 +1,6 @@
 import Activity, { Sources } from "../models/Activity.js";
+import { matchActivityWithSession } from "./trainingPlanService.js";
+import Notification from "../models/Notification.js";
 
 export const createActivity = async ({
     type,
@@ -17,22 +19,7 @@ export const createActivity = async ({
     trainingSession = null
 }) => {
     try {
-        console.log('Creating activity with data:', {
-            type,
-            startTime,
-            endTime,
-            distance,
-            duration,
-            averageSpeed,
-            name,
-            user,
-            dataSource,
-            calories,
-            averageHeartRate,
-            totalElevationGain,
-            route,
-            trainingSession
-        });
+        console.log('Creating activity:', type, name, `(${(distance/1000).toFixed(1)}km, ${Math.round(duration/60)}min)`);
 
         const activity = new Activity({
             type,
@@ -51,11 +38,22 @@ export const createActivity = async ({
             trainingSession,
             lastUpdate: new Date()
         });
-
-        console.log('Activity model created:', activity);
         
         const savedActivity = await activity.save();
-        console.log('Activity saved successfully:', savedActivity);
+        console.log('Activity created successfully');
+        
+        // Auto-match with training sessions (best-effort, won't fail activity creation)
+        try {
+            const matchResult = await matchActivityWithSession(savedActivity, user);
+            if (matchResult?.matched) {
+                // Create persistent notification in database
+                await Notification.createAutoMatchNotification(user, matchResult);
+                savedActivity.autoMatchResult = matchResult; // Still include for immediate frontend response
+            }
+        } catch (matchError) {
+            console.error('Auto-match error:', matchError.message);
+            // Don't fail activity creation if matching fails
+        }
         
         return savedActivity;
     } catch (err) {
@@ -89,8 +87,6 @@ export const getUserActivities = async (userId) => {
 
 export const deleteActivity = async (activityId, userId) => {
     try {
-        console.log('Deleting activity:', activityId, 'for user:', userId);
-        
         // Find activity and ensure it belongs to the user
         const activity = await Activity.findOne({ _id: activityId, user: userId });
         
@@ -103,11 +99,11 @@ export const deleteActivity = async (activityId, userId) => {
         
         // Delete the activity
         await Activity.findByIdAndDelete(activityId);
-        console.log('Activity deleted successfully:', activityId);
+        console.log('Activity deleted:', activity.name);
         
         return { success: true, message: "Activity deleted successfully" };
     } catch (err) {
-        console.error('Error deleting activity:', err);
+        console.error('Delete error:', err.message);
         throw {
             message: err.message || "Failed to delete activity",
             code: err.code || "ACTIVITY_DELETE_ERROR"
@@ -117,11 +113,8 @@ export const deleteActivity = async (activityId, userId) => {
 
 export const updateActivity = async (activityId, userId, updateData) => {
     try {
-        console.log('Updating activity:', { activityId, userId, updateData });
-        
         // Find activity and ensure it belongs to the user
         const activity = await Activity.findOne({ _id: activityId, user: userId });
-        console.log('Found activity:', activity);
         
         if (!activity) {
             throw {
@@ -152,11 +145,11 @@ export const updateActivity = async (activityId, userId, updateData) => {
             { $set: formattedUpdateData },
             { new: true, runValidators: true }
         );
-        console.log('Activity updated:', updatedActivity);
+        console.log('Activity updated:', activity.name);
 
         return updatedActivity;
     } catch (err) {
-        console.error('Error updating activity:', err);
+        console.error('Update error:', err.message);
         throw {
             message: err.message || "Failed to update activity",
             code: err.code || "ACTIVITY_UPDATE_ERROR"

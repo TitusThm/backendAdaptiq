@@ -2,6 +2,8 @@ import axios from 'axios';
 import stravaConfig from '../config/strava.js';
 import Activity, { Sources } from '../models/Activity.js';
 import { ActivityTypes } from '../models/TrainingSession.js';
+import { matchActivityWithSession } from '../services/trainingPlanService.js';
+import Notification from '../models/Notification.js';
 
 // Controller to handle Strava code exchange and activity import
 export const exchangeToken = async (req, res) => {
@@ -48,6 +50,8 @@ export const exchangeToken = async (req, res) => {
       return res.status(500).json({ error: 'No activities data received from Strava' });
     }
 
+    // Track matched sessions for response
+    const matchedSessions = [];
 
     // 5. Save each activity to the database, mapping Strava fields to "activity" schema
     for (const act of activities.data) {
@@ -75,13 +79,32 @@ export const exchangeToken = async (req, res) => {
         const savedActivity = await Activity.create(activity);
         console.log(`Saved activity: ${act.name}`);
         console.log(`  Route saved: ${savedActivity.route ? 'YES' : 'NO'}`);
+        
+        // Auto-match Strava activities with training sessions
+        try {
+          const matchResult = await matchActivityWithSession(savedActivity, req.user.sub);
+          if (matchResult?.matched) {
+            console.log(`Matched Strava activity "${act.name}" with training session:`, matchResult);
+            // Create persistent notification in database
+            await Notification.createAutoMatchNotification(req.user.sub, matchResult);
+            matchedSessions.push(matchResult); // For frontend notification
+          }
+        } catch (matchError) {
+          console.error('Error during automatic session matching for Strava activity:', matchError);
+          // Don't fail import if matching fails
+        }
       } catch (err) {
         console.error('Error saving activity:', err.message);
       }
     }
 
-    // 6. Respond to the frontend with a success message (no redirect as in old architecture)
-    res.json({ success: true, message: "Strava activities imported" });
+    // 6. Respond to the frontend with a success message and any matched sessions
+    const responseData = { 
+      success: true, 
+      message: "Strava activities imported",
+      matchedSessions: matchedSessions.length > 0 ? matchedSessions : undefined
+    };
+    res.json(responseData);
   } catch (err) {
     console.error('Strava callback error:', err.message);
     res.status(500).json({ error: 'Error in Strava callback process' });
