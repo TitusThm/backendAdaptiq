@@ -3,28 +3,21 @@ import { exchangeToken } from '../controllers/stravaController.js';
 import { verifyToken } from '../middleware/verifyToken.js';
 
 const router = express.Router();
-// Protect all routes with JWT authentication
 
-// Test route to verify router is working
+/**
+ * Strava routes:
+ * - /test: Simple test endpoint (for development)
+ * - /callback: Handles Strava OAuth callback (unprotected, used only if Strava redirects directly to backend)
+ * - /exchange: Handles frontend-initiated Strava code exchange (protected, recommended)
+ */
+
+// Test route to verify router is working (for development only)
 router.get('/test', (req, res) => {
-  console.log('Test route hit');
   res.json({ message: 'Strava router is working' });
 });
 
-// Add console log to verify this file is being loaded
-console.log('Strava routes are being registered');
-
-// NOTE: /callback is now unprotected. The frontend should handle authentication and call the backend with the code and JWT.
-router.get('/callback', (req, res, next) => {
-  console.log('Callback route hit:', {
-    query: req.query,
-    path: req.path,
-    baseUrl: req.baseUrl
-  });
-  exchangeToken(req, res, next);
-});
-
-// Add the protected POST /exchange endpoint for Strava code exchange
+// Protected endpoint for exchanging Strava code for activities
+// The frontend should call this endpoint with the code and a valid JWT
 router.post('/exchange', verifyToken, exchangeToken);
 
 export default router;
