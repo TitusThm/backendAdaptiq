@@ -1,5 +1,6 @@
 import Activity, { Sources } from "../models/Activity.js";
 import { matchActivityWithSession } from "./trainingPlanService.js";
+import Notification from "../models/Notification.js";
 
 export const createActivity = async ({
     type,
@@ -45,7 +46,9 @@ export const createActivity = async ({
         try {
             const matchResult = await matchActivityWithSession(savedActivity, user);
             if (matchResult?.matched) {
-                savedActivity.autoMatchResult = matchResult; // For frontend notification
+                // Create persistent notification in database
+                await Notification.createAutoMatchNotification(user, matchResult);
+                savedActivity.autoMatchResult = matchResult; // Still include for immediate frontend response
             }
         } catch (matchError) {
             console.error('Auto-match error:', matchError.message);

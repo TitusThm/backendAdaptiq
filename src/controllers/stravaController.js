@@ -3,6 +3,7 @@ import stravaConfig from '../config/strava.js';
 import Activity, { Sources } from '../models/Activity.js';
 import { ActivityTypes } from '../models/TrainingSession.js';
 import { matchActivityWithSession } from '../services/trainingPlanService.js';
+import Notification from '../models/Notification.js';
 
 // Controller to handle Strava code exchange and activity import
 export const exchangeToken = async (req, res) => {
@@ -84,6 +85,8 @@ export const exchangeToken = async (req, res) => {
           const matchResult = await matchActivityWithSession(savedActivity, req.user.sub);
           if (matchResult?.matched) {
             console.log(`Matched Strava activity "${act.name}" with training session:`, matchResult);
+            // Create persistent notification in database
+            await Notification.createAutoMatchNotification(req.user.sub, matchResult);
             matchedSessions.push(matchResult); // For frontend notification
           }
         } catch (matchError) {

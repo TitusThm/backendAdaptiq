@@ -19,6 +19,7 @@ import paymentRoutes from "./routes/payment.js";
 import stripeWebhookRoutes from "./routes/stripeWebhook.js";
 import { Storage } from "@google-cloud/storage";
 import trainingSessionRoutes from "./routes/trainingSessionRoutes.js";
+import notificationRoutes from "./routes/notifications.js";
 
 dotenv.config();
 
@@ -99,6 +100,9 @@ app.use("/api/training-sessions", trainingSessionRoutes);
 
 // Activity routes
 app.use("/api/activities", activityRoutes);
+
+// Notification routes
+app.use("/api/notifications", notificationRoutes);
 
 // Payment routes
 app.use("/api/payment", paymentRoutes);
