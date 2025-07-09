@@ -16,12 +16,6 @@ router.get('/test', (req, res) => {
   res.json({ message: 'Strava router is working' });
 });
 
-// Strava OAuth callback endpoint (unprotected)
-// NOTE: In the recommended flow, Strava should redirect to the frontend, not this endpoint.
-router.get('/callback', (req, res, next) => {
-  exchangeToken(req, res, next);
-});
-
 // Protected endpoint for exchanging Strava code for activities
 // The frontend should call this endpoint with the code and a valid JWT
 router.post('/exchange', verifyToken, exchangeToken);
