@@ -7,9 +7,6 @@ export const exchangeToken = async (req, res) => {
   try {
     const { code } = req.body;
 
-    console.log("code", code);
-    console.log("current request user", req.user);
-
     const response = await axios.post(stravaConfig.authUrl, {
       client_id: stravaConfig.clientId,
       client_secret: stravaConfig.clientSecret,
@@ -18,14 +15,6 @@ export const exchangeToken = async (req, res) => {
     });
 
     const { access_token, refresh_token } = response.data;
-    console.log("REACHED AFTER TOKEN LOG"); 
-    console.log('Strava tokens received:', { access_token, refresh_token });
-    console.log("REACHED AFTER TOKEN LOG 22222"); // is this printed?
-
-    // Optionally save tokens to DB
-
-    console.log('Attempting to fetch activities...');
-    console.log('Using URL:', stravaConfig.activitiesUrl);
     
     let activities;
     try {
@@ -53,17 +42,9 @@ export const exchangeToken = async (req, res) => {
       return res.status(500).json({ error: 'No activities data received from Strava' });
     }
 
-    console.log("TEST RESPONSE");
-    console.log("Number of activities received:", activities.data.length);
-    console.log("First activity (if any):", activities.data[0]);
 
     // Save activities to DB with proper schema mapping
     for (const act of activities.data) {
-      console.log(`Processing activity: ${act.name} (${act.type})`);
-      console.log(`  Route data available: ${act.map?.summary_polyline ? 'YES' : 'NO'}`);
-      if (act.map?.summary_polyline) {
-        console.log(`  Polyline length: ${act.map.summary_polyline.length} characters`);
-      }
 
       const activity = {
         type: mapStravaType(act.type),
