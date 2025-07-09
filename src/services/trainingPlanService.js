@@ -136,17 +136,33 @@ export async function importTrainingPlanForUser(userId, data) {
   });
   let goal = await Goal.findOne({ trainingPlan: trainingPlan._id });
   if (goal) {
+    console.log('Goal update - Raw dates from AI:', {
+      startDate: data.trainingPlan.goal.startDate,
+      endDate: data.trainingPlan.goal.endDate
+    });
     goal = await Goal.findByIdAndUpdate(goal._id, {
       ...data.trainingPlan.goal,
       startDate: new Date(data.trainingPlan.goal.startDate),
       endDate: new Date(data.trainingPlan.goal.endDate)
     }, { new: true });
+    console.log('Goal update - Parsed dates:', {
+      startDate: goal.startDate,
+      endDate: goal.endDate
+    });
   } else {
+    console.log('Goal creation - Raw dates from AI:', {
+      startDate: data.trainingPlan.goal.startDate,
+      endDate: data.trainingPlan.goal.endDate
+    });
     goal = await Goal.create({
       ...data.trainingPlan.goal,
       startDate: new Date(data.trainingPlan.goal.startDate),
       endDate: new Date(data.trainingPlan.goal.endDate),
       trainingPlan: trainingPlan._id
+    });
+    console.log('Goal creation - Parsed dates:', {
+      startDate: goal.startDate,
+      endDate: goal.endDate
     });
   }
   await TrainingPlan.findByIdAndUpdate(trainingPlan._id, { goal: goal._id });

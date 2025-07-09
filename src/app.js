@@ -1,3 +1,6 @@
+// Set timezone to UTC globally for the entire application
+process.env.TZ = 'UTC';
+
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
