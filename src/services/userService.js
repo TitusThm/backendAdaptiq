@@ -14,68 +14,143 @@ export const createUser = async ({
   provider_id = null,
   provider = "PASSWORD",
 }) => {
-  let user = await User.findOne({ email }).populate({
-    path: "authProviders", // <-- use the correct field name from your model
-    match: { provider: provider },
-  });
+  try {
+    // Find existing user by email
+    let user = await User.findOne({ email });
+    let authProvider;
 
-  if (!user) {
-    user = new User({
-      email,
-      password_hash,
-      firstName,
-      lastName,
-    });
+    if (user) {
+      // User exists, check if this provider is already linked
+      authProvider = await AuthProvider.findOne({
+        user: user._id,
+        provider: provider,
+      });
 
-    const subscription = await new Subscription({
-      user: user._id,
-      type: "FREE",
-      startDate: new Date(),
-    }).save();
+      if (authProvider) {
+        // Update existing auth provider
+        authProvider = await AuthProvider.findOneAndUpdate(
+          { user: user._id, provider: provider },
+          {
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            expiresAt: expiresAt,
+            provider_id: provider_id,
+          },
+          { new: true }
+        );
+      } else {
+        // Create new auth provider for existing user
+        authProvider = await new AuthProvider({
+          user: user._id,
+          accessToken: accessToken,
+          refreshToken: refreshToken,
+          expiresAt: expiresAt,
+          provider_id: provider_id,
+          provider: provider,
+        }).save();
 
-    const authProvider = await new AuthProvider({
-      user: user._id,
-      accessToken: accessToken,
-      refreshToken: refreshToken,
-      expiresAt: expiresAt,
-      provider_id: provider_id,
-      provider: provider,
-    }).save();
+        // Add new provider to user's authProviders array
+        user.authProviders.push(authProvider._id);
+        await user.save();
+      }
 
-    user.subscription = subscription._id;
-    user.authProviders = [authProvider._id];
+      // Update user info if provided
+      if (firstName || lastName) {
+        user.firstName = firstName || user.firstName;
+        user.lastName = lastName || user.lastName;
+        if (password_hash) {
+          user.password_hash = password_hash;
+          user.password_hash_createdAt = new Date();
+        }
+        await user.save();
+      }
+    } else {
+      // Create new user
+      user = new User({
+        email,
+        password_hash,
+        firstName,
+        lastName,
+      });
 
-    await user.save();
-  }
+      // Create subscription
+      const subscription = await new Subscription({
+        user: user._id,
+        type: "FREE",
+        startDate: new Date(),
+      }).save();
 
-  const authProvider = await AuthProvider.findOneAndUpdate(
-    { user: user._id, provider: provider },
-    {
-      accessToken: accessToken,
-      refreshToken: refreshToken,
-      expiresAt: expiresAt,
+      // Create auth provider
+      authProvider = await new AuthProvider({
+        user: user._id,
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+        expiresAt: expiresAt,
+        provider_id: provider_id,
+        provider: provider,
+      }).save();
+
+      user.subscription = subscription._id;
+      user.authProviders = [authProvider._id];
+      await user.save();
     }
-  );
-  console.log("authProvider", authProvider);
 
-  return user;
+    return user;
+  } catch (error) {
+    console.error("Create user error:", error);
+    throw {
+      message: error.message || "Failed to create/update user",
+      code: error.code || "USER_CREATION_ERROR",
+    };
+  }
 };
 
 export const getUserByProvider = async (email, provider) => {
-  console.log("getUserByProvider", email, provider);
-  const user = await User.findOne({ email }).populate({
-    path: "authProviders", // <-- use the correct field name from your model
-    match: { provider: provider },
-  });
+  try {
+    console.log("Getting user by provider:", email, provider);
 
-  if (!user || !user.authProviders || user.authProviders.length === 0) {
+    const user = await User.findOne({ email })
+      .populate({
+        path: "authProviders",
+        match: { provider: provider },
+      })
+      .populate("subscription")
+      .populate("profilePicture");
+
+    if (!user) {
+      throw {
+        message: "User not found",
+        code: "USER_NOT_FOUND",
+      };
+    }
+
+    // For password provider, check password_hash
+    if (provider === "PASSWORD" && !user.password_hash) {
+      throw {
+        message: "No password set for this account",
+        code: "NO_PASSWORD_AUTH",
+      };
+    }
+
+    // For other providers, check if the provider exists in authProviders
+    if (
+      provider !== "PASSWORD" &&
+      (!user.authProviders || user.authProviders.length === 0)
+    ) {
+      throw {
+        message: `No ${provider} authentication found for this account`,
+        code: "NO_PROVIDER_AUTH",
+      };
+    }
+
+    return user;
+  } catch (error) {
+    console.error("Get user by provider error:", error);
     throw {
-      message: "User not found or does not have PASSWORD auth provider",
-      code: "USER_NOT_FOUND",
+      message: error.message || "Failed to get user",
+      code: error.code || "USER_FETCH_ERROR",
     };
   }
-
-  return user;
 };
 
 export const setPictureUrl = async (userId, url) => {

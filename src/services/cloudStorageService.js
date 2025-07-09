@@ -9,11 +9,13 @@ try {
   const projectId = process.env.GOOGLE_CLOUD_PROJECT_ID;
 
   if (process.env.GOOGLE_CLOUD_CREDENTIALS) {
+    console.log("Using Service Account Credentials");
     storage = new Storage({
       projectId,
       credentials: JSON.parse(process.env.GOOGLE_CLOUD_CREDENTIALS),
     });
   } else {
+    console.log("Using Application Default Credentials");
     storage = new Storage({ projectId }); // Uses Application Default Credentials
   }
 } catch (error) {
@@ -36,6 +38,7 @@ export const uploadProfilePicture = async (file, userId) => {
     };
   }
 
+  console.log("Saving profile picture to Google Cloud Storage");
   const fileExtension = path.extname(file.originalname);
   const fileName = `profile-pictures/${userId}-${uuidv4()}${fileExtension}`;
   const fileRef = bucket.file(fileName);
@@ -63,6 +66,7 @@ export const uploadProfilePicture = async (file, userId) => {
     stream.on("finish", async () => {
       // Since bucket is public, no need to make individual files public
       const publicUrl = `https://storage.googleapis.com/${bucketName}/${fileName}`;
+      console.log("Public URL:", publicUrl);
       resolve({
         fileName,
         publicUrl,
