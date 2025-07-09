@@ -3,10 +3,13 @@ import stravaConfig from '../config/strava.js';
 import Activity, { Sources } from '../models/Activity.js';
 import { ActivityTypes } from '../models/TrainingSession.js';
 
+// Controller to handle Strava code exchange and activity import
 export const exchangeToken = async (req, res) => {
   try {
+    // 1. Get the Strava authorization code from the request body (sent by frontend)
     const { code } = req.body;
 
+    // 2. Exchange the code for Strava access and refresh tokens
     const response = await axios.post(stravaConfig.authUrl, {
       client_id: stravaConfig.clientId,
       client_secret: stravaConfig.clientSecret,
@@ -16,6 +19,7 @@ export const exchangeToken = async (req, res) => {
 
     const { access_token, refresh_token } = response.data;
     
+    // 3. Fetch the user's activities from Strava using the access token
     let activities;
     try {
       activities = await axios.get(stravaConfig.activitiesUrl, {
@@ -24,6 +28,7 @@ export const exchangeToken = async (req, res) => {
           'Content-Type': 'application/json'
         }
       });
+    // Handle errors from Strava API
     } catch (actError) {
       console.error('Failed to fetch activities from Strava');
       console.error('Error:', actError.message);
@@ -36,6 +41,7 @@ export const exchangeToken = async (req, res) => {
       return res.status(500).json({ error: 'Failed to fetch activities from Strava' });
     }
 
+    // 4. Check if activities data was received
     if (!activities || !activities.data) {
       console.error('No activities data in response');
       console.error('Full response:', activities);
@@ -43,7 +49,7 @@ export const exchangeToken = async (req, res) => {
     }
 
 
-    // Save activities to DB with proper schema mapping
+    // 5. Save each activity to the database, mapping Strava fields to "activity" schema
     for (const act of activities.data) {
 
       const activity = {
@@ -60,8 +66,8 @@ export const exchangeToken = async (req, res) => {
         stravaID: act.id,
         dataSource: Sources.STRAVA,
         lastUpdate: new Date(),
-        route: act.map?.summary_polyline || null,
-        user: req.user.sub,
+        route: act.map?.summary_polyline || null, // Save route polyline if available
+        user: req.user.sub, // Associate with logged in user ID from JWT
         
       };
 
@@ -74,6 +80,7 @@ export const exchangeToken = async (req, res) => {
       }
     }
 
+    // 6. Respond to the frontend with a success message (no redirect as in old architecture)
     res.json({ success: true, message: "Strava activities imported" });
   } catch (err) {
     console.error('Strava callback error:', err.message);
