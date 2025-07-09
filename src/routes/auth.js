@@ -4,10 +4,14 @@ import {
   registerWithPassword,
   loginWithPassword,
   googleLogin,
+  forgotPasswordController,
+  resetPasswordController,
+  changePasswordController,
 } from "../controllers/authController.js";
 import jwt from "jsonwebtoken";
 import passport from "passport";
 import "../config/passport.js";
+import { verifyToken } from "../middleware/verifyToken.js";
 
 const router = express.Router();
 
@@ -66,5 +70,9 @@ router.get(
     res.redirect(`http://localhost:5173/login?token=${token}`);
   }
 );
+
+router.post("/forgot-password", forgotPasswordController);
+router.post("/reset-password", verifyToken, resetPasswordController);
+router.post("/change-password", verifyToken, changePasswordController);
 
 export default router;

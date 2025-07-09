@@ -17,7 +17,6 @@ import trainingPlanRoutes from "./routes/trainingPlanRoutes.js";
 import activityRoutes from "./routes/activity.js";
 import paymentRoutes from "./routes/payment.js";
 import stripeWebhookRoutes from "./routes/stripeWebhook.js";
-import { Storage } from "@google-cloud/storage";
 import trainingSessionRoutes from "./routes/trainingSessionRoutes.js";
 
 dotenv.config();
@@ -112,47 +111,14 @@ app.get("/protected", verifyToken, (req, res) => {
 app.use("/user", userRoutes);
 
 // Database connection
-/* mongoose
-  .connect(process.env.MONGODB_URI)
-  .then(() => console.log("Connected to MongoDB"))
-  .catch((err) => console.error("MongoDB connection error:", err));
- */
-// Basic route for testing
-app.get("/", (req, res) => {
-  res.json({ message: "Server is running" });
-});
-
-// Database connection
 mongoose
   .connect(process.env.MONGODB_URI)
   .then(() => {
-    console.log("Connected to MongoDB");
-    // Print routes after everything is set up
-    console.log("\nRegistered Routes:");
-    app._router.stack.forEach((middleware) => {
-      if (middleware.route) {
-        // routes registered directly on the app
-        console.log(
-          `${Object.keys(middleware.route.methods).toUpperCase()} ${
-            middleware.route.path
-          }`
-        );
-      } else if (middleware.name === "router") {
-        // router middleware
-        console.log(`\nRouter: ${middleware.regexp}`);
-        middleware.handle.stack.forEach((handler) => {
-          if (handler.route) {
-            console.log(
-              `  ${Object.keys(handler.route.methods).toUpperCase()} ${
-                handler.route.path
-              }`
-            );
-          }
-        });
-      }
-    });
+    console.log("✅ Connected to MongoDB Atlas");
   })
-  .catch((err) => console.error("MongoDB connection error:", err));
+  .catch((error) => {
+    console.error("❌ MongoDB connection error:", error?.message || error);
+  });
 
 // Error handling middleware
 app.use((err, req, res, next) => {
