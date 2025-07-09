@@ -162,4 +162,34 @@ export const updateActivity = async (activityId, userId, updateData) => {
             code: err.code || "ACTIVITY_UPDATE_ERROR"
         };
     }
+};
+
+export const getRecentActivitiesForAI = async (userId, limit = 25) => {
+    try {
+        const activities = await Activity.find({ user: userId })
+            .sort({ startTime: -1 })
+            .limit(limit)
+            .select('type distance duration averageSpeed startTime name calories averageHeartRate');
+        
+        if (!activities || activities.length === 0) {
+            return "No previous training activities found.";
+        }
+
+        // Format activities for the AI prompt
+        const formattedActivities = activities.map(activity => {
+            const distanceKm = (activity.distance / 1000).toFixed(2);
+            const durationMin = Math.round(activity.duration / 60);
+            const avgSpeedKmh = (activity.averageSpeed * 3.6).toFixed(1);
+            const date = new Date(activity.startTime).toLocaleDateString('en-US');
+            
+            return `${date}: ${activity.type} - ${distanceKm}km in ${durationMin}min (avg speed: ${avgSpeedKmh}km/h)${
+                activity.averageHeartRate ? `, avg HR: ${activity.averageHeartRate}bpm` : ''
+            }${activity.calories ? `, ${activity.calories} calories` : ''}`;
+        });
+
+        return `Recent training activities (last ${activities.length} sessions):\n${formattedActivities.join('\n')}`;
+    } catch (error) {
+        console.error('Error fetching recent activities for AI:', error);
+        return "Unable to retrieve previous training activities.";
+    }
 }; 
