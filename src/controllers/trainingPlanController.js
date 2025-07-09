@@ -135,32 +135,26 @@ export const generateTrainingPlan = async (req, res) => {
       today
     } = req.body;
 
-    // Use the OpenAI UI prompt by ID and variables
-    const response = await openai.responses.create({
-      prompt: {
-        id: "pmpt_6865250f55bc8196841d2c4c14ab562a025a5e49e862b4f6",
-        version: "13",
-        variables: {
-          fitnessstatus,
-          workoutfrequency,
-          specialevent,
-          eventdate,
-          //sportstoimprove,
-          healthissues,
-          targettime,
-          today
-        }
-      }
-    });
-
-    // The response object may have the JSON in response.output_text or response.output.text
-    let planJson = response.output_text || (response.output && response.output.text) || response.text || response;
-    if (typeof planJson !== 'string') planJson = JSON.stringify(planJson);
-    const planData = JSON.parse(planJson);
-
-    // Import and save the plan for the user
     const userId = req.user.sub;
-    const populatedPlan = await trainingPlanService.importTrainingPlanForUser(userId, planData);
+    
+    // Log all parameters being sent to the service
+    console.log('=== GENERATING TRAINING PLAN ===');
+    console.log('User ID:', userId);
+    console.log('=== REQUEST PARAMETERS ===');
+    console.log('fitnessstatus:', fitnessstatus);
+    console.log('workoutfrequency:', workoutfrequency);
+    console.log('specialevent:', specialevent);
+    console.log('eventdate:', eventdate);
+    console.log('sportstoimprove:', sportstoimprove);
+    console.log('healthissues:', healthissues);
+    console.log('targettime:', targettime);
+    console.log('today:', today);
+    console.log('=== END PARAMETERS ===');
+
+    // Call the service function which handles OpenAI integration internally
+    const populatedPlan = await trainingPlanService.generateTrainingPlanWithAI(req.body, userId);
+
+    console.log('=== TRAINING PLAN GENERATED SUCCESSFULLY ===');
 
     res.json({
       success: true,
@@ -168,7 +162,8 @@ export const generateTrainingPlan = async (req, res) => {
       trainingPlan: populatedPlan
     });
   } catch (error) {
-    console.error("Error generating training plan:", error);
+    console.error("=== ERROR GENERATING TRAINING PLAN ===");
+    console.error("Error:", error);
     res.status(500).json({ error: error.message });
   }
 }; 

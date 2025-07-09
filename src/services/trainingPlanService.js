@@ -2,6 +2,7 @@ import TrainingPlan from '../models/TrainingPlan.js';
 import TrainingSession from '../models/TrainingSession.js';
 import User from '../models/User.js';
 import Goal from '../models/Goal.js';
+import { getRecentActivitiesForAI } from './activityService.js';
 import OpenAI from "openai";
 import ical from 'ical-generator';
 
@@ -78,26 +79,53 @@ export async function generateTrainingPlanWithAI(body, userId) {
     targettime,
     today
   } = body;
+  
+  console.log('=== SERVICE: Fetching recent activities for user:', userId, '===');
+  // Fetch user's recent activities for AI context
+  const activities = await getRecentActivitiesForAI(userId) || "No recent activities found";
+  console.log('=== SERVICE: Recent activities retrieved ===');
+  console.log('Activities data:', activities);
+
+  // Prepare all variables for the prompt
+  const promptVariables = {
+    fitnessstatus,
+    workoutfrequency,
+    specialevent,
+    eventdate,
+    sportstoimprove: sportstoimprove || "none",
+    healthissues,
+    targettime,
+    today,
+    activities
+  };
+
+  // Log all parameters being sent to OpenAI
+  console.log('=== OPENAI PROMPT DETAILS ===');
+  console.log('Prompt ID: pmpt_6865250f55bc8196841d2c4c14ab562a025a5e49e862b4f6');
+  console.log('Prompt Version: 15');
+  console.log('=== PROMPT VARIABLES ===');
+  Object.entries(promptVariables).forEach(([key, value]) => {
+    console.log(`${key}:`, value);
+  });
+  console.log('=== END VARIABLES ===');
+  
   const response = await openai.responses.create({
     prompt: {
       id: "pmpt_6865250f55bc8196841d2c4c14ab562a025a5e49e862b4f6",
-      version: "13",
-      variables: {
-        fitnessstatus,
-        workoutfrequency,
-        specialevent,
-        eventdate,
-        //sportstoimprove,
-        healthissues,
-        targettime,
-        today
-      }
+      version: "15",
+      variables: promptVariables
     }
   });
+  
+  console.log('=== OPENAI RESPONSE RECEIVED ===');
+  
   let planJson = response.output_text || (response.output && response.output.text) || response.text || response;
   if (typeof planJson !== 'string') planJson = JSON.stringify(planJson);
   const planData = JSON.parse(planJson);
   const populatedPlan = await importTrainingPlanForUser(userId, planData);
+  
+  console.log('=== TRAINING PLAN IMPORTED SUCCESSFULLY ===');
+  
   return populatedPlan;
 }
 
@@ -136,17 +164,33 @@ export async function importTrainingPlanForUser(userId, data) {
   });
   let goal = await Goal.findOne({ trainingPlan: trainingPlan._id });
   if (goal) {
+    console.log('Goal update - Raw dates from AI:', {
+      startDate: data.trainingPlan.goal.startDate,
+      endDate: data.trainingPlan.goal.endDate
+    });
     goal = await Goal.findByIdAndUpdate(goal._id, {
       ...data.trainingPlan.goal,
       startDate: new Date(data.trainingPlan.goal.startDate),
       endDate: new Date(data.trainingPlan.goal.endDate)
     }, { new: true });
+    console.log('Goal update - Parsed dates:', {
+      startDate: goal.startDate,
+      endDate: goal.endDate
+    });
   } else {
+    console.log('Goal creation - Raw dates from AI:', {
+      startDate: data.trainingPlan.goal.startDate,
+      endDate: data.trainingPlan.goal.endDate
+    });
     goal = await Goal.create({
       ...data.trainingPlan.goal,
       startDate: new Date(data.trainingPlan.goal.startDate),
       endDate: new Date(data.trainingPlan.goal.endDate),
       trainingPlan: trainingPlan._id
+    });
+    console.log('Goal creation - Parsed dates:', {
+      startDate: goal.startDate,
+      endDate: goal.endDate
     });
   }
   await TrainingPlan.findByIdAndUpdate(trainingPlan._id, { goal: goal._id });

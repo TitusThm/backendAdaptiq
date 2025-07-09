@@ -52,16 +52,6 @@ const trainingPlanSchema = new Schema({
     timestamps: true
 });
 
-// Pre-save middleware to ensure scheduledDate has time set to start of day
-trainingPlanSchema.pre('save', function(next) {
-    if (this.isModified('scheduledDate')) {
-        const date = new Date(this.scheduledDate);
-        date.setHours(12, 0, 0, 0); // Set to noon to avoid timezone issues
-        this.scheduledDate = date;
-    }
-    next();
-});
-
 // Add a post-save hook to create default relationships if they don't exist
 trainingPlanSchema.post('save', async function(doc) {
     try {
