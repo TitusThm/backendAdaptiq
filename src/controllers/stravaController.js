@@ -2,14 +2,16 @@ import axios from 'axios';
 import stravaConfig from '../config/strava.js';
 import Activity, { Sources } from '../models/Activity.js';
 import { ActivityTypes } from '../models/TrainingSession.js';
+import { matchActivityWithSession } from '../services/trainingPlanService.js';
+import Notification from '../models/Notification.js';
 
+// Controller to handle Strava code exchange and activity import
 export const exchangeToken = async (req, res) => {
   try {
+    // 1. Get the Strava authorization code from the request body (sent by frontend)
     const { code } = req.body;
 
-    console.log("code", code);
-    console.log("current request user", req.user);
-
+    // 2. Exchange the code for Strava access and refresh tokens
     const response = await axios.post(stravaConfig.authUrl, {
       client_id: stravaConfig.clientId,
       client_secret: stravaConfig.clientSecret,
@@ -18,15 +20,8 @@ export const exchangeToken = async (req, res) => {
     });
 
     const { access_token, refresh_token } = response.data;
-    console.log("REACHED AFTER TOKEN LOG"); 
-    console.log('Strava tokens received:', { access_token, refresh_token });
-    console.log("REACHED AFTER TOKEN LOG 22222"); // is this printed?
-
-    // Optionally save tokens to DB
-
-    console.log('Attempting to fetch activities...');
-    console.log('Using URL:', stravaConfig.activitiesUrl);
     
+    // 3. Fetch the user's activities from Strava using the access token
     let activities;
     try {
       activities = await axios.get(stravaConfig.activitiesUrl, {
@@ -35,6 +30,7 @@ export const exchangeToken = async (req, res) => {
           'Content-Type': 'application/json'
         }
       });
+    // Handle errors from Strava API
     } catch (actError) {
       console.error('Failed to fetch activities from Strava');
       console.error('Error:', actError.message);
@@ -47,19 +43,19 @@ export const exchangeToken = async (req, res) => {
       return res.status(500).json({ error: 'Failed to fetch activities from Strava' });
     }
 
+    // 4. Check if activities data was received
     if (!activities || !activities.data) {
       console.error('No activities data in response');
       console.error('Full response:', activities);
       return res.status(500).json({ error: 'No activities data received from Strava' });
     }
 
-    console.log("TEST RESPONSE");
-    console.log("Number of activities received:", activities.data.length);
-    console.log("First activity (if any):", activities.data[0]);
+    // Track matched sessions for response
+    const matchedSessions = [];
 
-    // Save activities to DB with proper schema mapping
+    // 5. Save each activity to the database, mapping Strava fields to "activity" schema
     for (const act of activities.data) {
-      console.log(`Processing activity: ${act.name} (${act.type})`);
+
       const activity = {
         type: mapStravaType(act.type),
         startTime: new Date(act.start_date),
@@ -74,20 +70,41 @@ export const exchangeToken = async (req, res) => {
         stravaID: act.id,
         dataSource: Sources.STRAVA,
         lastUpdate: new Date(),
-        route: act.map?.polyline || null,
-        user: req.user.sub,
+        route: act.map?.summary_polyline || null, // Save route polyline if available
+        user: req.user.sub, // Associate with logged in user ID from JWT
         
       };
 
       try {
-        await Activity.create(activity);
+        const savedActivity = await Activity.create(activity);
         console.log(`Saved activity: ${act.name}`);
+        console.log(`  Route saved: ${savedActivity.route ? 'YES' : 'NO'}`);
+        
+        // Auto-match Strava activities with training sessions
+        try {
+          const matchResult = await matchActivityWithSession(savedActivity, req.user.sub);
+          if (matchResult?.matched) {
+            console.log(`Matched Strava activity "${act.name}" with training session:`, matchResult);
+            // Create persistent notification in database
+            await Notification.createAutoMatchNotification(req.user.sub, matchResult);
+            matchedSessions.push(matchResult); // For frontend notification
+          }
+        } catch (matchError) {
+          console.error('Error during automatic session matching for Strava activity:', matchError);
+          // Don't fail import if matching fails
+        }
       } catch (err) {
         console.error('Error saving activity:', err.message);
       }
     }
 
-    res.json({ success: true, message: "Strava activities imported" });
+    // 6. Respond to the frontend with a success message and any matched sessions
+    const responseData = { 
+      success: true, 
+      message: "Strava activities imported",
+      matchedSessions: matchedSessions.length > 0 ? matchedSessions : undefined
+    };
+    res.json(responseData);
   } catch (err) {
     console.error('Strava callback error:', err.message);
     res.status(500).json({ error: 'Error in Strava callback process' });

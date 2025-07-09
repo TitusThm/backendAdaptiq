@@ -2,21 +2,21 @@ import * as activityService from "../services/activityService.js";
 
 export const createActivity = async (req, res) => {
     try {
-        console.log('Received activity data:', req.body);
-        console.log('User from token:', req.user);
-
         // Add the authenticated user's ID to the activity data
         const activityData = {
             ...req.body,
             user: req.user.sub
         };
 
-        console.log('Processed activity data:', activityData);
-
         const activity = await activityService.createActivity(activityData);
-        console.log('Created activity:', activity);
         
-        res.status(201).json(activity);
+        // Convert Mongoose document to plain object and preserve autoMatchResult
+        const responseData = activity.toObject ? activity.toObject() : activity;
+        if (activity.autoMatchResult) {
+            responseData.autoMatchResult = activity.autoMatchResult;
+        }
+        
+        res.status(201).json(responseData);
     } catch (error) {
         console.error('Detailed error in createActivity:', error);
         res.status(500).json({

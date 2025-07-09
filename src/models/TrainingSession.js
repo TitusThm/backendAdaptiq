@@ -78,17 +78,7 @@ const trainingSessionSchema = new Schema({
     timestamps: true
 });
 
-// Pre-save middleware to ensure scheduledDate has time set to start of day
-trainingSessionSchema.pre('save', function(next) {
-    if (this.isModified('scheduledDate')) {
-        const date = new Date(this.scheduledDate);
-        date.setHours(12, 0, 0, 0); // Set to noon to avoid timezone issues
-        this.scheduledDate = date;
-    }
-    next();
-});
-
-//Export both the model and enums
+// Export the enums and the model for use in other parts of the application
 export const ActivityTypes = ActivityType;
 export const HeartRateZones = HeartRateZone;
 export default mongoose.model("TrainingSession", trainingSessionSchema); 
