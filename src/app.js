@@ -1,5 +1,5 @@
 // Set timezone to UTC globally for the entire application
-process.env.TZ = 'UTC';
+process.env.TZ = "UTC";
 
 import express from "express";
 import cors from "cors";
@@ -22,6 +22,7 @@ import paymentRoutes from "./routes/payment.js";
 import stripeWebhookRoutes from "./routes/stripeWebhook.js";
 import trainingSessionRoutes from "./routes/trainingSessionRoutes.js";
 import notificationRoutes from "./routes/notifications.js";
+import achievementRoutes from "./routes/achievement.js";
 import weeklyGoalsRoutes from "./routes/weeklyGoalsRoutes.js";
 
 dotenv.config();
@@ -112,6 +113,9 @@ app.use("/api/weekly-goals", weeklyGoalsRoutes);
 
 // Payment routes
 app.use("/api/payment", paymentRoutes);
+
+// Achievement routes
+app.use("/api/achievements", achievementRoutes);
 
 // Protected route
 app.get("/protected", verifyToken, (req, res) => {

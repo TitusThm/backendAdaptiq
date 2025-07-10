@@ -13,15 +13,17 @@ export const registerUserWithPassword = async ({
   lastName,
 }) => {
   try {
+    console.log("registerUserWithPassword", email, password);
     // 1. Check for existing user
     const existingUser = await User.findOne({ email });
-    if (existingUser.password_hash) {
+    if (existingUser && existingUser.password_hash) {
       const error = new Error("User already exists");
       error.code = "USER_ALREADY_EXISTS";
       throw error;
     }
     // 2. Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
+    console.log("hashedPassword", hashedPassword);
 
     // 3. Create User (initially without subscription/authProviders)
     const newUser = await createUser({
