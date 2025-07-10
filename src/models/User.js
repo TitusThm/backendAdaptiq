@@ -94,6 +94,11 @@ const userSchema = new Schema(
       type: Boolean,
       default: false,
     },
+    //Privacy setting for allowing anonymous data for research
+    privacy: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,

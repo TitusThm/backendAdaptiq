@@ -5,6 +5,7 @@ import {
 } from "../services/cloudStorageService.js";
 import ProfilePicture from "../models/ProfilePicture.js";
 import { setPictureUrl } from "../services/userService.js";
+import User from "../models/User.js";
 
 export const getUserController = async (req, res) => {
   console.log("getUserController", req.user.sub);
@@ -276,6 +277,47 @@ export const deleteUserController = async (req, res) => {
     res.status(500).json({
       message: error.message || "Failed to delete user",
       code: error.code || "DELETE_ERROR",
+    });
+  }
+};
+
+export const updatePrivacyController = async (req, res) => {
+  console.log("updatePrivacyController called");
+
+  try {
+    const userId = req.user.sub;
+    const { privacy } = req.body;
+
+    if (typeof privacy !== 'boolean') {
+      return res.status(400).json({
+        message: "Privacy value must be a boolean",
+        code: "INVALID_PRIVACY_VALUE",
+      });
+    }
+
+    // Update user's privacy setting
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { privacy: privacy },
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        message: "User not found",
+        code: "USER_NOT_FOUND",
+      });
+    }
+
+    res.status(200).json({
+      message: "Privacy setting updated successfully",
+      privacy: updatedUser.privacy,
+    });
+  } catch (error) {
+    console.error("updatePrivacyController error:", error);
+    res.status(500).json({
+      message: error.message || "Failed to update privacy setting",
+      code: error.code || "PRIVACY_UPDATE_ERROR",
     });
   }
 };

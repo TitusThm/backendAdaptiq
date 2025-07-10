@@ -22,6 +22,7 @@ import paymentRoutes from "./routes/payment.js";
 import stripeWebhookRoutes from "./routes/stripeWebhook.js";
 import trainingSessionRoutes from "./routes/trainingSessionRoutes.js";
 import notificationRoutes from "./routes/notifications.js";
+import weeklyGoalsRoutes from "./routes/weeklyGoalsRoutes.js";
 
 dotenv.config();
 
@@ -105,6 +106,9 @@ app.use("/api/activities", activityRoutes);
 
 // Notification routes
 app.use("/api/notifications", notificationRoutes);
+
+// Weekly Goals routes
+app.use("/api/weekly-goals", weeklyGoalsRoutes);
 
 // Payment routes
 app.use("/api/payment", paymentRoutes);
