@@ -49,7 +49,7 @@ export const uploadProfilePictureController = async (req, res) => {
       const existingPicture = await ProfilePicture.findById(
         existingUser.profilePicture
       );
-      if (existingPicture) {
+      if (existingPicture && existingPicture.filepath) {
         // Extract filename from filepath for deletion
         const fileName = existingPicture.filepath.split("/").pop();
         await deleteProfilePicture(`profile-pictures/${fileName}`);
@@ -288,7 +288,7 @@ export const updatePrivacyController = async (req, res) => {
     const userId = req.user.sub;
     const { privacy } = req.body;
 
-    if (typeof privacy !== 'boolean') {
+    if (typeof privacy !== "boolean") {
       return res.status(400).json({
         message: "Privacy value must be a boolean",
         code: "INVALID_PRIVACY_VALUE",
