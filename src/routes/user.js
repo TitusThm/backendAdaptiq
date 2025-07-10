@@ -6,6 +6,7 @@ import {
   uploadProfilePictureController,
   deleteProfilePictureController,
   deleteUserController,
+  updatePrivacyController,
 } from "../controllers/userController.js";
 import { verifyToken } from "../middleware/verifyToken.js";
 
@@ -40,11 +41,15 @@ router.post(
 // Delete profile picture endpoint
 router.delete("/profile-picture", verifyToken, deleteProfilePictureController);
 
+// Update privacy setting endpoint
+router.put("/privacy", verifyToken, updatePrivacyController);
+
+// Delete user endpoint  
+router.delete("/delete", verifyToken, deleteUserController);
+
 // Image proxy endpoint - public route since img src can't send auth headers, but URL is validated in controller
 router.get("/proxy-image", proxyImageController);
 
 router.get("/me", verifyToken, getUserController);
-
-router.delete("/delete", verifyToken, deleteUserController);
 
 export default router;
