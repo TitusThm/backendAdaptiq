@@ -55,48 +55,49 @@ export const exchangeToken = async (req, res) => {
 
     // 5. Save each activity to the database, mapping Strava fields to "activity" schema
     for (const act of activities.data) {
-
-      const activity = {
-        type: mapStravaType(act.type),
-        startTime: new Date(act.start_date),
-        endTime: new Date(act.start_date_local).getTime() + (act.elapsed_time * 1000),
-        distance: act.distance,
-        duration: act.elapsed_time,
-        totalElevationGain: act.total_elevation_gain,
-        averageSpeed: act.average_speed,
-        calories: act.calories,
-        name: act.name,
-        averageHeartRate: act.average_heartrate,
-        stravaID: act.id,
-        dataSource: Sources.STRAVA,
-        lastUpdate: new Date(),
-        route: act.map?.summary_polyline || null, // Save route polyline if available
-        user: req.user.sub, // Associate with logged in user ID from JWT
-        
-      };
-
-      try {
-        const savedActivity = await Activity.create(activity);
-        console.log(`Saved activity: ${act.name}`);
-        console.log(`  Route saved: ${savedActivity.route ? 'YES' : 'NO'}`);
-        
-        // Auto-match Strava activities with training sessions
+      if (["RUNNING", "CYCLING", "SWIMMING"].includes(act.type)) {
+        const activity = {
+          type: mapStravaType(act.type),
+          startTime: new Date(act.start_date),
+          endTime: new Date(act.start_date_local).getTime() + (act.elapsed_time * 1000),
+          distance: act.distance,
+          duration: act.elapsed_time,
+          totalElevationGain: act.total_elevation_gain,
+          averageSpeed: act.average_speed,
+          calories: act.calories,
+          name: act.name,
+          averageHeartRate: act.average_heartrate,
+          stravaID: act.id,
+          dataSource: Sources.STRAVA,
+          lastUpdate: new Date(),
+          route: act.map?.summary_polyline || null, // Save route polyline if available
+          user: req.user.sub, // Associate with logged in user ID from JWT
+          
+        };
+  
         try {
-          const matchResult = await matchActivityWithSession(savedActivity, req.user.sub);
-          if (matchResult?.matched) {
-            console.log(`Matched Strava activity "${act.name}" with training session:`, matchResult);
-            // Create persistent notification in database
-            await Notification.createAutoMatchNotification(req.user.sub, matchResult);
-            matchedSessions.push(matchResult); // For frontend notification
+          const savedActivity = await Activity.create(activity);
+          console.log(`Saved activity: ${act.name}`);
+          console.log(`  Route saved: ${savedActivity.route ? 'YES' : 'NO'}`);
+          
+          // Auto-match Strava activities with training sessions
+          try {
+            const matchResult = await matchActivityWithSession(savedActivity, req.user.sub);
+            if (matchResult?.matched) {
+              console.log(`Matched Strava activity "${act.name}" with training session:`, matchResult);
+              // Create persistent notification in database
+              await Notification.createAutoMatchNotification(req.user.sub, matchResult);
+              matchedSessions.push(matchResult); // For frontend notification
+            }
+          } catch (matchError) {
+            console.error('Error during automatic session matching for Strava activity:', matchError);
+            // Don't fail import if matching fails
           }
-        } catch (matchError) {
-          console.error('Error during automatic session matching for Strava activity:', matchError);
-          // Don't fail import if matching fails
+        } catch (err) {
+          console.error('Error saving activity:', err.message);
         }
-      } catch (err) {
-        console.error('Error saving activity:', err.message);
       }
-    }
+      }
 
     // 6. Respond to the frontend with a success message and any matched sessions
     const responseData = { 
