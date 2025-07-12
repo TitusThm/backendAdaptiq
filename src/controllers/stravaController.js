@@ -30,7 +30,6 @@ export const exchangeToken = async (req, res) => {
           'Content-Type': 'application/json'
         }
       });
-      console.log("got activities");
     // Handle errors from Strava API
     } catch (actError) {
       console.error('Failed to fetch activities from Strava');
@@ -46,8 +45,6 @@ export const exchangeToken = async (req, res) => {
 
     // 4. Check if activities data was received
     if (!activities || !activities.data) {
-      console.error('No activities data in response');
-      console.error('Full response:', activities);
       return res.status(500).json({ error: 'No activities data received from Strava' });
     }
 
