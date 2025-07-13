@@ -20,7 +20,7 @@ export const exchangeToken = async (req, res) => {
       grant_type: 'authorization_code'
     });
 
-    const { access_token, refresh_token, expires_at } = response.data;
+    const { access_token, refresh_token, expires_at, athlete } = response.data;
 
     await AuthProvider.findOneAndUpdate(
       { user: req.user.sub, provider: 'STRAVA' },
@@ -28,6 +28,7 @@ export const exchangeToken = async (req, res) => {
         accessToken: access_token,
         refreshToken: refresh_token,
         expiresAt: expires_at ? new Date(expires_at * 1000) : undefined, 
+        provider_id: athlete?.id,
       },
       { upsert: true, new: true }
     );
