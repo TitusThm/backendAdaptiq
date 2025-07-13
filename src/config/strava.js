@@ -17,6 +17,7 @@ const config = {
 
   // Strava endpoint to fetch the authenticated user's activities
   activitiesUrl: 'https://www.strava.com/api/v3/athlete/activities',
+  singleActivitiesUrl: 'https://www.strava.com/api/v3/activities',
 };
 
 export default config;
