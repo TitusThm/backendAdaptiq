@@ -24,12 +24,10 @@ router.get('/test', (req, res) => {
 const VERIFY_TOKEN = "098242903874ahdw832"; 
 
 router.get('/webhook', (req, res) => {
-  console.log("webhook get")
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
   if (mode === 'subscribe' && token === VERIFY_TOKEN) {
-    console.log("server-side success")
     res.status(200).json({ 'hub.challenge': challenge });
   } else {
     res.sendStatus(403);
@@ -38,9 +36,7 @@ router.get('/webhook', (req, res) => {
 
 router.post('/webhook', async (req, res) => {
   // Always respond 200 immediately <- requirement from the strava api
-  console.log("Handling strava webhook post");
   res.status(200).json({ received: true });
-  console.log("Handling strava webhook post");
 
   // Do the processing in the background
   try {
@@ -49,7 +45,6 @@ router.post('/webhook', async (req, res) => {
 
     const activityId = req.body.object_id;
     const athleteId = req.body.owner_id;
-    console.log(`Àthlete: ${athleteId}`);
 
     const authProvider = await AuthProvider.findOne(
       { provider_id: athleteId, provider: 'STRAVA' }
@@ -58,15 +53,11 @@ router.post('/webhook', async (req, res) => {
       console.log("No auth provider found");
       return;
     }
-    console.log(authProvider);
     const accessToken = authProvider.accessToken;
-    console.log(`activity id ${activityId}`)
 
     let activity;
     try {
-      console.log("trying to fetch activity")
       const activity_url = `${stravaConfig.singleActivitiesUrl}/${activityId}?include_all_efforts=`;
-      console.log(`activity url: ${activity_url}`);
       activity = await axios.get(activity_url, {
         headers: { 
           'Authorization': `Bearer ${accessToken}`,
@@ -79,9 +70,7 @@ router.post('/webhook', async (req, res) => {
     }
 
     const existing = await Activity.findOne({ stravaID: activity.data.id, user: authProvider.user });
-    console.log(`existing: ${existing}`)
     if (existing) {
-      console.log("already exists");
       return;
     }
 

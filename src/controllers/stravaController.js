@@ -65,7 +65,6 @@ export const exchangeToken = async (req, res) => {
 
     // 5. Save each activity to the database, mapping Strava fields to "activity" schema
     for (const act of activities.data) {
-      console.log(act.type);
       if (["Run", "Ride", "Swim"].includes(act.type)) {
 
         const existing = await Activity.findOne({ stravaID: act.id, user: req.user.sub});
