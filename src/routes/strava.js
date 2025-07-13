@@ -16,15 +16,17 @@ router.get('/test', (req, res) => {
   res.json({ message: 'Strava router is working' });
 });
 
+const VERIFY_TOKEN = "098242903874ahdw832"; 
+
 router.get('/webhook', (req, res) => {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
-  console.log(`Challenge ${challenge}`);
-  if (mode === 'subscribe') {
+  if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+    console.log("server-side success")
     res.status(200).json({ 'hub.challenge': challenge });
   } else {
-    res.sendStatus(200);
+    res.sendStatus(403);
   }
 });
 
