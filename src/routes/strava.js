@@ -16,6 +16,30 @@ router.get('/test', (req, res) => {
   res.json({ message: 'Strava router is working' });
 });
 
+router.get('/webhook', (req, res) => {
+  const mode = req.query['hub.mode'];
+  const token = req.query['hub.verify_token'];
+  const challenge = req.query['hub.challenge'];
+  console.log(`Challenge ${challenge}`);
+  if (mode === 'subscribe') {
+    res.status(200).json({ 'hub.challenge': challenge });
+  } else {
+    res.sendStatus(200);
+  }
+});
+
+router.post('/webhook', (req, res) => {
+  const object_type = req.body.object_type;
+  console.log("webhook response");
+  console.log(req.body);
+  console.log(object_type);
+  if (object_type === 'activity') {
+    res.status(200).json({'object type' : object_type});
+  } else {
+    res.sendStatus(403)
+  }
+});
+
 // Protected endpoint for exchanging Strava code for activities
 // The frontend should call this endpoint with the code and a valid JWT
 router.post('/exchange', verifyToken, exchangeToken);
