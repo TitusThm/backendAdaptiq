@@ -1,6 +1,7 @@
 import axios from 'axios';
 import stravaConfig from '../config/strava.js';
 import Activity, { Sources } from '../models/Activity.js';
+import AuthProvider from '../models/AuthProvider.js';
 import { ActivityTypes } from '../models/TrainingSession.js';
 import { matchActivityWithSession } from '../services/trainingPlanService.js';
 import Notification from '../models/Notification.js';
@@ -19,7 +20,20 @@ export const exchangeToken = async (req, res) => {
       grant_type: 'authorization_code'
     });
 
-    const { access_token, refresh_token } = response.data;
+    const { access_token, refresh_token, expires_at } = response.data;
+    console.log("tokens:")
+    console.log(access_token);
+    console.log(expires_at);
+
+    await AuthProvider.findOneAndUpdate(
+      { user: req.user.sub, provider: 'STRAVA' },
+      { 
+        accessToken: access_token,
+        refreshToken: refresh_token,
+        expiresAt: expires_at ? new Date(expires_at * 1000) : undefined, 
+      },
+      { upsert: true, new: true }
+    );
     
     // 3. Fetch the user's activities from Strava using the access token
     let activities;
