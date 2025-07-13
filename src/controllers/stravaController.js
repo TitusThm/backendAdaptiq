@@ -21,9 +21,6 @@ export const exchangeToken = async (req, res) => {
     });
 
     const { access_token, refresh_token, expires_at } = response.data;
-    console.log("tokens:")
-    console.log(access_token);
-    console.log(expires_at);
 
     await AuthProvider.findOneAndUpdate(
       { user: req.user.sub, provider: 'STRAVA' },
