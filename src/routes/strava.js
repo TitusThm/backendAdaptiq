@@ -53,10 +53,42 @@ router.post('/webhook', async (req, res) => {
       console.log("No auth provider found");
       return;
     }
-    const accessToken = authProvider.accessToken;
 
+    let accessToken = authProvider.accessToken;
+    const accessTokenExpired = (authProvider.expiresAt < new Date());
     let activity;
+
     try {
+      if (accessTokenExpired) {
+        const refreshToken = authProvider.refreshToken;
+        let response;
+        try {
+          response = await axios.post(stravaConfig.authUrl, {
+            client_id: stravaConfig.clientId,
+            client_secret: stravaConfig.clientSecret,
+            grant_type: "refresh_token",
+            refresh_token: refreshToken,
+          });
+        } catch (actError) {
+          console.error('Failed to fetch new access token from Strava:', actError.message);
+          return;
+        }
+
+        const { access_token, refresh_token, expires_at, athlete } = response.data;
+        accessToken = access_token;
+
+        await AuthProvider.findOneAndUpdate(
+          { provider_id: athleteId, provider: 'STRAVA' },
+          { 
+            accessToken: access_token,
+            refreshToken: refresh_token,
+            expiresAt: expires_at ? new Date(expires_at * 1000) : undefined, 
+            provider_id: athleteId,
+          },
+          { upsert: true, new: true }
+        );
+      } 
+
       const activity_url = `${stravaConfig.singleActivitiesUrl}/${activityId}?include_all_efforts=`;
       activity = await axios.get(activity_url, {
         headers: { 
@@ -64,8 +96,10 @@ router.post('/webhook', async (req, res) => {
           'Content-Type': 'application/json'
         }
       });
+
     } catch (actError) {
-      console.error('Failed to fetch activity from Strava');
+        // Log the error message
+        console.error('Failed to fetch activity from Strava:', actError.message);
       return;
     }
 
