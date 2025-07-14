@@ -321,3 +321,44 @@ export const updatePrivacyController = async (req, res) => {
     });
   }
 };
+
+export const updateNotificationsController = async (req, res) => {
+  console.log("updateNotificationsController called");
+
+  try {
+    const userId = req.user.sub;
+    const { notifications } = req.body;
+
+    if (typeof notifications !== "boolean") {
+      return res.status(400).json({
+        message: "Notifications value must be a boolean",
+        code: "INVALID_NOTIFICATIONS_VALUE",
+      });
+    }
+
+    // Update user's notification settings
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { notifications: notifications },
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        message: "User not found",
+        code: "USER_NOT_FOUND",
+      });
+    }
+
+    res.status(200).json({
+      message: "Notifications updated successfully",
+      notifications: updatedUser.notifications,
+    });
+  } catch (error) {
+    console.error("updateNotificationsController error:", error);
+    res.status(500).json({
+      message: error.message || "Failed to update notifications",
+      code: error.code || "NOTIFICATIONS_UPDATE_ERROR",
+    });
+  }
+};
