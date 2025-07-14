@@ -54,12 +54,17 @@ export async function sendDailyTrainingNotifications() {
       .populate({
         path: "user",
         model: User,
-        select: "email firstName lastName",
+        select: "email firstName lastName notifications",
       });
 
     // Filter plans with sessions tomorrow and send emails
     for (const plan of trainingPlans) {
-      if (plan.trainingSessions.length > 0 && plan.user && plan.user.email) {
+      if (
+        plan.trainingSessions.length > 0 &&
+        plan.user &&
+        plan.user.email &&
+        plan.user.notifications
+      ) {
         for (const session of plan.trainingSessions) {
           // Format session time
           const sessionTime = new Date(session.scheduledDate);
