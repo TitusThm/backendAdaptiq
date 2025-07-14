@@ -1,8 +1,10 @@
 import axios from 'axios';
 import stravaConfig from '../config/strava.js';
 import Activity, { Sources } from '../models/Activity.js';
+import AuthProvider from '../models/AuthProvider.js';
 import { ActivityTypes } from '../models/TrainingSession.js';
 import { matchActivityWithSession } from '../services/trainingPlanService.js';
+import { saveStravaActivity } from '../services/stravaService.js';
 import Notification from '../models/Notification.js';
 
 // Controller to handle Strava code exchange and activity import
@@ -19,7 +21,18 @@ export const exchangeToken = async (req, res) => {
       grant_type: 'authorization_code'
     });
 
-    const { access_token, refresh_token } = response.data;
+    const { access_token, refresh_token, expires_at, athlete } = response.data;
+
+    await AuthProvider.findOneAndUpdate(
+      { user: req.user.sub, provider: 'STRAVA' },
+      { 
+        accessToken: access_token,
+        refreshToken: refresh_token,
+        expiresAt: expires_at ? new Date(expires_at * 1000) : undefined, 
+        provider_id: athlete?.id,
+      },
+      { upsert: true, new: true }
+    );
     
     // 3. Fetch the user's activities from Strava using the access token
     let activities;
@@ -53,36 +66,10 @@ export const exchangeToken = async (req, res) => {
 
     // 5. Save each activity to the database, mapping Strava fields to "activity" schema
     for (const act of activities.data) {
-      console.log(act.type);
       if (["Run", "Ride", "Swim"].includes(act.type)) {
-
-        const existing = await Activity.findOne({ stravaID: act.id, user: req.user.sub});
-        if (existing) {
-          // if activity already exists in database for that user do not write it into the db again
-          continue
-        }
-
-        const activity = {
-          type: mapStravaType(act.type),
-          startTime: new Date(act.start_date),
-          endTime: new Date(act.start_date_local).getTime() + (act.elapsed_time * 1000),
-          distance: act.distance,
-          duration: act.elapsed_time,
-          totalElevationGain: act.total_elevation_gain,
-          averageSpeed: act.average_speed,
-          calories: act.calories,
-          name: act.name,
-          averageHeartRate: act.average_heartrate,
-          stravaID: act.id,
-          dataSource: Sources.STRAVA,
-          lastUpdate: new Date(),
-          route: act.map?.summary_polyline || null, // Save route polyline if available
-          user: req.user.sub, // Associate with logged in user ID from JWT
-          
-        };
   
         try {
-          const savedActivity = await Activity.create(activity);
+          const savedActivity = await saveStravaActivity(act, req.user.sub);
 
           
           // Auto-match Strava activities with training sessions
@@ -116,13 +103,3 @@ export const exchangeToken = async (req, res) => {
     res.status(500).json({ error: 'Error in Strava callback process' });
   }
 };
-
-// Helper function to map Strava activity types to our ActivityTypes enum
-function mapStravaType(stravaType) {
-  const typeMap = {
-    'Run': ActivityTypes.RUNNING,
-    'Ride': ActivityTypes.CYCLING,
-    'Swim': ActivityTypes.SWIMMING
-  };
-  return typeMap[stravaType] || ActivityTypes.RUNNING; // Default to RUNNING if type unknown
-}
