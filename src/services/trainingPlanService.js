@@ -99,10 +99,12 @@ export async function generateTrainingPlanWithAI(body, userId) {
     fitnessstatus,
     workoutfrequency,
     specialevent,
-    eventdate,
-    sportstoimprove: sportstoimprove || "none",
+    eventdate: eventdate || "none",
+    sportstoimprove: Array.isArray(sportstoimprove) 
+      ? sportstoimprove.join(", ") 
+      : sportstoimprove || "none",
     healthissues,
-    targettime,
+    targettime: targettime || "none",
     today,
     activities,
   };
