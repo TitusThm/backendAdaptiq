@@ -12,21 +12,14 @@ services:
   frontend:
     build:
       context: ./frontend
-    container_name: frontend
     ports:
       - "5173:5173"
     env_file:
-      - ./Frontend/.env
-    environment:
-      - VITE_BACKEND_BASE_URL=${VITE_BACKEND_BASE_URL}
+      - Frontend/.env
   backend:
     build:
       context: ./backend
-    container_name: backend
     ports:
       - "3000:3000"
     env_file:
-      - ./Backend/.env
-    environment:
-      - MONGODB_URI=${MONGODB_URI}
-      - NODE_ENV=development
+      - Backend/.env
