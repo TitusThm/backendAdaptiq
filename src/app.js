@@ -13,7 +13,7 @@ import authRoutes from "./routes/auth.js";
 import passport from "passport";
 import stravaRoutes from "./routes/strava.js";
 import { verifyToken } from "./middleware/verifyToken.js";
-import answerRoutes from "./routes/answer.js";
+import answerRoutes from "./routes/answerRoutes.js";
 import userRoutes from "./routes/user.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import trainingPlanRoutes from "./routes/trainingPlanRoutes.js";
