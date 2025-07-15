@@ -5,6 +5,7 @@ import {
   checkUserAchievements,
 } from "../services/achievementService.js";
 import { AchievementTypes } from "../models/Achievement.js";
+import Notification from "../models/Notification.js";
 
 /**
  * Get all achievements for the authenticated user
@@ -79,6 +80,13 @@ export const checkEligibleAchievementController = async (req, res) => {
 
     // Create all eligible achievements
     const newAchievements = await createAchievement(userId, eligibleTypes);
+
+    // Create notifications for each new achievement
+    await Promise.all(
+      newAchievements.map((achievement) =>
+        Notification.createAchievementNotification(userId, achievement)
+      )
+    );
 
     res.status(200).json({
       success: true,
