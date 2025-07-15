@@ -1,8 +1,6 @@
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import Subscription from "../models/Subscription.js";
-import AuthProvider from "../models/AuthProvider.js";
 import { createUser } from "./userService.js";
 import nodemailer from "nodemailer";
 

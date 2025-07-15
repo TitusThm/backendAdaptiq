@@ -4,10 +4,6 @@ process.env.TZ = "UTC";
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
-import swaggerUi from "swagger-ui-express";
-import YAML from "yamljs";
-import { fileURLToPath } from "url";
-import { dirname, join } from "path";
 import dotenv from "dotenv";
 import authRoutes from "./routes/auth.js";
 import passport from "passport";
@@ -27,13 +23,7 @@ import weeklyGoalsRoutes from "./routes/weeklyGoalsRoutes.js";
 
 dotenv.config();
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
 const app = express();
-
-// Load Swagger document
-const swaggerDocument = YAML.load(join(__dirname, "../docs/swagger.yaml"));
 
 // CORS configuration - apply before other middleware
 app.use(
@@ -69,15 +59,8 @@ app.use((req, res, next) => {
     return res.status(204).send();
   }
 
-  // Debug middleware to log all incoming requests
-  //app.use((req, res, next) => {
-  //console.log(`Incoming request: ${req.method} ${req.url}`);
-
   next();
 });
-
-// Swagger UI setup
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Health check route
 app.get("/", (req, res) => {
@@ -129,10 +112,10 @@ app.use("/user", userRoutes);
 mongoose
   .connect(process.env.MONGODB_URI)
   .then(() => {
-    console.log("✅ Connected to MongoDB Atlas");
+    console.log("[INFO]Connected to MongoDB Atlas");
   })
   .catch((error) => {
-    console.error("❌ MongoDB connection error:", error?.message || error);
+    console.error("[ERROR] MongoDB connection error:", error?.message || error);
   });
 
 // Error handling middleware

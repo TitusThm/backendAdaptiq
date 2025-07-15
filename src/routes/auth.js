@@ -15,9 +15,11 @@ import { verifyToken } from "../middleware/verifyToken.js";
 
 const router = express.Router();
 
-router.post("/register", registerWithPassword); // no passport used
+// register and login with password
+router.post("/register", registerWithPassword);
 router.post("/login", loginWithPassword);
 
+// google login
 router.get("/google", googleLogin);
 router.get(
   "/google/callback",
@@ -45,6 +47,7 @@ router.get(
   }
 );
 
+// strava login
 router.get("/strava", stravaLogin);
 router.get(
   "/strava/callback",
@@ -71,6 +74,7 @@ router.get(
   }
 );
 
+// forgot password, reset password, change password
 router.post("/forgot-password", forgotPasswordController);
 router.post("/reset-password", verifyToken, resetPasswordController);
 router.post("/change-password", verifyToken, changePasswordController);

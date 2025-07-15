@@ -1,35 +1,32 @@
 services:
-# Local MongoDB container, deactivated for ATLAS
-#  mongodb:
- #   image: mongo:latest
- #   ports:
- #     - "27017:27017"
- #   volumes:
- #     - mongodb_data:/data/db
- #   environment:
- #     - MONGO_INITDB_ROOT_USERNAME=root
- #     - MONGO_INITDB_ROOT_PASSWORD=example
-
-  app:
-    build: .
+  # Local MongoDB container, deactivated for ATLAS
+  #  mongodb:
+  #   image: mongo:latest
+  #   ports:
+  #     - "27017:27017"
+  #   volumes:
+  #     - mongodb_data:/data/db
+  #   environment:
+  #     - MONGO_INITDB_ROOT_USERNAME=root
+  #     - MONGO_INITDB_ROOT_PASSWORD=example
+  frontend:
+    build:
+      context: ./frontend
+    container_name: frontend
+    ports:
+      - "5173:5173"
+    env_file:
+      - ./Frontend/.env
+    environment:
+      - VITE_BACKEND_BASE_URL=${VITE_BACKEND_BASE_URL}
+  backend:
+    build:
+      context: ./backend
+    container_name: backend
     ports:
       - "3000:3000"
     env_file:
-      - .env
+      - ./Backend/.env
     environment:
-#      - MONGODB_URI=mongodb://root:example@mongodb:27017
       - MONGODB_URI=${MONGODB_URI}
       - NODE_ENV=development
-      - GOOGLE_CLOUD_KEY_FILE=${GOOGLE_CLOUD_KEY_FILE}
-      - GOOGLE_CLOUD_STORAGE_BUCKET=${GOOGLE_CLOUD_STORAGE_BUCKET}
-#    depends_on:
-#      - mongodb
-    volumes:
-      - ./src:/app/src
-      - ./docs:/app/docs
-      - ./package.json:/app/package.json
-      - ./package-lock.json:/app/package-lock.json
-    command: npm run dev # run the app in development mode
-
-volumes:
-  mongodb_data:
