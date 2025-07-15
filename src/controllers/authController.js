@@ -9,7 +9,7 @@ import jwt from "jsonwebtoken";
 import passport from "passport";
 import "../config/passport.js";
 
-// HTTP POST /auth/register
+// register with password
 export const registerWithPassword = async (req, res) => {
   try {
     const { email, password, firstName, lastName, gender, age } = req.body;
@@ -37,7 +37,6 @@ export const loginWithPassword = async (req, res) => {
     const result = await loginUserWithPassword({ email, password });
 
     // Generate JWT token with user data
-
     const token = jwt.sign(
       {
         sub: result.user._id,
@@ -61,57 +60,6 @@ export const loginWithPassword = async (req, res) => {
       code: err.code || "AUTH_ERROR",
     });
   }
-};
-
-// Function to handle Google OAuth callback
-export const googleCallback = (req, res) => {
-  passport.authenticate("google", {
-    session: false,
-    failureRedirect: "http://localhost:5173/login",
-  })(req, res, () => {
-    // Logic after successful Google authentication
-
-    console.log("req.user", req);
-    console.log("req.user.user", req.user.user);
-    console.log("req.user.firstName", req.user.firstName);
-    const token = jwt.sign(
-      {
-        sub: req.user.user._id,
-        firstName: req.user.firstName,
-        lastName: req.user.lastName,
-        email: req.user.email,
-        provider: "google",
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: "24h" }
-    );
-    res.redirect(`http://localhost:5173/login?token=${token}`);
-  });
-};
-
-// Function to handle Strava OAuth callback
-export const stravaCallback = (req, res) => {
-  passport.authenticate("strava", {
-    session: false,
-    failureRedirect: "http://localhost:5173/login",
-  })(req, res, () => {
-    // Logic after successful Strava authentication
-    console.log("req.user", req);
-    console.log("req.user.user", req.user.user);
-    console.log("req.user.firstName", req.user.firstName);
-    const token = jwt.sign(
-      {
-        sub: req.user.user._id,
-        firstName: req.user.firstName,
-        lastName: req.user.lastName,
-        email: req.user.email,
-        provider: "strava",
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: "24h" }
-    );
-    res.redirect(`http://localhost:5173/login?token=${token}`);
-  });
 };
 
 // function to handle google login
