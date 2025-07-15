@@ -19,7 +19,7 @@ router.post("/create-checkout-session", verifyToken, async (req, res) => {
 
             line_items: [
                 {
-                    price: 'price_1RWETCPs998aXePCEHLtPTwl',
+                    price: 'price_1Rl3KdPs998aXePCimUsS2df',
                     quantity: 1,
                 },
             ],

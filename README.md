@@ -103,7 +103,7 @@ API documentation will be available at `/api-docs` when the server is running.
 
 ## Stripe CLI Setup
 To test and develop Stripe webhooks locally, the Stripe CLI is required.
-To run Stripe-related features (e.g. webhooks, test payments), you must be added to the **Stripe project** we're using.
+To run Stripe-related features (e.g. webhooks, test payments), you must be added to the Stripe project we're using.
 Please ask Jul R. to invite you to the Stripe dashboard.
 Once you're added, you can log in via the CLI and access the shared test data.
 
