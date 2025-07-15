@@ -222,7 +222,7 @@ export const deleteUser = async (userId) => {
   const user = await User.findById(userId)
     .populate("profilePicture")
     .populate("authProviders")
-    .populate("subscription"); // TODO: CANCEL SUBSCRIPTION
+    .populate("subscription");
 
   if (!user) {
     throw {
