@@ -52,31 +52,4 @@ const trainingPlanSchema = new Schema({
     timestamps: true
 });
 
-// Add a post-save hook to create default relationships if they don't exist
-trainingPlanSchema.post('save', async function(doc) {
-    try {
-        const Answer = mongoose.model('Answer');
-
-        // Create default answer if none exist
-        if (doc.answers.length === 0) {
-            const answer = new Answer({
-                question: 'workoutFrequency',
-                answer: '3-4',
-                trainingPlan: doc._id,
-                user: doc.user // Add the user reference
-            });
-            await answer.save();
-            doc.answers = [answer._id];
-        }
-
-        // Save the document if any changes were made
-        if (doc.isModified()) {
-            await doc.save({ validateBeforeSave: false });
-        }
-    } catch (error) {
-        console.error('Error in post-save hook:', error);
-    }
-});
-
-//Export the model
 export default mongoose.model("TrainingPlan", trainingPlanSchema);

@@ -127,7 +127,7 @@ class AnswerService {
    * 2. Each answer object has required fields:
    *    - question: identifies which question is being answered
    *    - answer: the user's response (converted to string)
-   *    - trainingPlan: reference to the associated training plan
+   *    - trainingPlan: reference to the associated training plan (optional for initial questionnaire)
    * 
    * @param {Array} answers - Array of answer objects to validate
    * @throws {Error} If validation fails
@@ -140,8 +140,7 @@ class AnswerService {
     const invalidAnswers = answers.filter(answer => 
       !answer || 
       !answer.question || 
-      !answer.answer || 
-      !answer.trainingPlan
+      !answer.answer
     );
 
     if (invalidAnswers.length > 0) {

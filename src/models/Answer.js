@@ -18,11 +18,11 @@ const answerSchema = new Schema({
         ref: 'User',
         required: true
     },
-    //Link to the training plan this answer belongs to (required)
+    //Link to the training plan this answer belongs to (optional for initial questionnaire)
     trainingPlan: {
         type: Schema.Types.ObjectId,
         ref: 'TrainingPlan',
-        required: true
+        required: false // Made optional to allow initial questionnaire completion before training plan exists
     }
 });
 
