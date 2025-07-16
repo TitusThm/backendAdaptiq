@@ -2,6 +2,7 @@ import TrainingPlan from "../models/TrainingPlan.js";
 import TrainingSession from "../models/TrainingSession.js";
 import User from "../models/User.js";
 import Goal from "../models/Goal.js";
+import Answer from "../models/Answer.js";
 import { getRecentActivitiesForAI } from "./activityService.js";
 import ical from "ical-generator";
 import OpenAI from "openai";
@@ -216,6 +217,20 @@ export async function importTrainingPlanForUser(userId, data) {
   }
   await TrainingPlan.findByIdAndUpdate(trainingPlan._id, { goal: goal._id });
   await User.findByIdAndUpdate(userId, { trainingPlan: trainingPlan._id });
+  
+  // Link existing answers to the newly created training plan
+  // This handles the case where users completed the questionnaire before having a training plan
+  await Answer.updateMany(
+    { user: userId, trainingPlan: null },
+    { trainingPlan: trainingPlan._id }
+  );
+  
+  // Update the training plan's answers array with the linked answers
+  const linkedAnswers = await Answer.find({ user: userId, trainingPlan: trainingPlan._id });
+  await TrainingPlan.findByIdAndUpdate(trainingPlan._id, { 
+    answers: linkedAnswers.map(answer => answer._id) 
+  });
+  
   const populatedPlan = await TrainingPlan.findById(trainingPlan._id)
     .populate("trainingSessions")
     .populate("goal")
