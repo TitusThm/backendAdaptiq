@@ -1,11 +1,5 @@
-import TrainingPlan from "../models/TrainingPlan.js";
-import TrainingSession from "../models/TrainingSession.js";
-import { ActivityTypes, HeartRateZones } from "../models/TrainingSession.js";
 import OpenAI from "openai";
 import dotenv from "dotenv";
-import User from "../models/User.js";
-import Goal from "../models/Goal.js";
-import ical from "ical-generator";
 import * as trainingPlanService from "../services/trainingPlanService.js";
 dotenv.config();
 
@@ -22,18 +16,18 @@ export const getTrainingPlans = async (req, res) => {
       return res.status(401).json({ error: "User not authenticated" });
     }
 
-    console.log("Fetching training plan for user:", userId);
+    // Get the training plan for the user
     const trainingPlan = await trainingPlanService.getTrainingPlansForUser(
       userId
     );
 
+    //No training plan found, create a default plan
     if (!trainingPlan) {
       console.log("No training plan found, creating default plan");
-      return res.json([]); // Return empty array to trigger mock data creation in frontend
+      return res.json([]);
     }
 
-    //console.log('Found training plan:', trainingPlan);
-    res.json([trainingPlan]); // Wrap in array for backward compatibility with frontend
+    res.json([trainingPlan]);
   } catch (error) {
     console.error("Error in getTrainingPlans:", error);
     res
@@ -49,54 +43,26 @@ export const exportTrainingPlanICS = async (req, res) => {
       return res.status(401).json({ error: "User not authenticated" });
     }
 
-    const trainingPlan = await TrainingPlan.findOne({ user: userId }).populate({
-      path: "trainingSessions",
-      options: { sort: { scheduledDate: 1 } },
-    });
-
-    if (!trainingPlan) {
-      return res.status(404).json({ error: "No training plan found" });
-    }
-
-    const now = new Date();
-    const relevantSessions = trainingPlan.trainingSessions.filter((session) => {
-      const sessionDate = new Date(session.scheduledDate);
-      return sessionDate >= now;
-    });
-
-    const calendar = ical({ name: "My Training Plan" });
-
-    relevantSessions.forEach((session) => {
-      const start = new Date(session.scheduledDate);
-      const durationMinutes = session.duration || 60;
-      const end = new Date(start.getTime() + durationMinutes * 60000);
-
-      // Ensure start and end are valid dates
-      if (!isNaN(start) && !isNaN(end)) {
-        calendar.createEvent({
-          start,
-          end,
-          summary: session.type || "Training Session",
-          description: session.description || "",
-          location: "",
-        });
-      }
-    });
-
+    const icsData = await trainingPlanService.exportTrainingPlanICSForUser(userId);
+    
     res.setHeader("Content-Type", "text/calendar");
     res.setHeader(
       "Content-Disposition",
       'attachment; filename="training-schedule.ics"'
     );
-    res.send(calendar.toString());
+    res.send(icsData);
   } catch (error) {
     console.error("Error exporting training plan as ICS:", error);
-    res
-      .status(500)
-      .json({
-        error: "Failed to export training plan as ICS",
-        details: error.message,
-      });
+    
+    // Handle specific service layer errors
+    if (error.message === "No training plan found") {
+      return res.status(404).json({ error: error.message });
+    }
+    
+    res.status(500).json({
+      error: "Failed to export training plan as ICS",
+      details: error.message,
+    });
   }
 };
 
@@ -107,40 +73,22 @@ export const getNextTrainingSession = async (req, res) => {
     if (!userId) {
       return res.status(401).json({ error: "User not authenticated" });
     }
-    // Find the user's training plan
-    const trainingPlan = await TrainingPlan.findOne({ user: userId }).populate({
-      path: "trainingSessions",
-      options: { sort: { scheduledDate: 1 } },
-    });
-    if (
-      !trainingPlan ||
-      !trainingPlan.trainingSessions ||
-      trainingPlan.trainingSessions.length === 0
-    ) {
-      return res.status(404).json({ error: "No training sessions found" });
-    }
-    // Find the next session: scheduledDate is today or in the future, and not completed
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const nextSession = trainingPlan.trainingSessions.find((session) => {
-      const sessionDate = new Date(session.scheduledDate);
-      // Compare only the date part for today, or any future date
-      return sessionDate >= today && !session.completed;
-    });
-    if (!nextSession) {
-      return res
-        .status(404)
-        .json({ error: "No upcoming training session found" });
-    }
+    
+    const nextSession = await trainingPlanService.getNextTrainingSessionForUser(userId);
     res.json(nextSession);
   } catch (error) {
     console.error("Error fetching next training session:", error);
-    res
-      .status(500)
-      .json({
-        error: "Failed to fetch next training session",
-        details: error.message,
-      });
+    
+    // Handle specific service layer errors
+    if (error.message === "No training sessions found" || 
+        error.message === "No upcoming training session found") {
+      return res.status(404).json({ error: error.message });
+    }
+    
+    res.status(500).json({
+      error: "Failed to fetch next training session",
+      details: error.message,
+    });
   }
 };
 
@@ -159,27 +107,15 @@ export const generateTrainingPlan = async (req, res) => {
 
     const userId = req.user.sub;
 
-    // Log all parameters being sent to the service
-    console.log("=== GENERATING TRAINING PLAN ===");
-    console.log("User ID:", userId);
-    console.log("=== REQUEST PARAMETERS ===");
-    console.log("fitnessstatus:", fitnessstatus);
-    console.log("workoutfrequency:", workoutfrequency);
-    console.log("specialevent:", specialevent);
-    console.log("eventdate:", eventdate);
-    console.log("sportstoimprove:", sportstoimprove);
-    console.log("healthissues:", healthissues);
-    console.log("targettime:", targettime);
-    console.log("today:", today);
-    console.log("=== END PARAMETERS ===");
+    console.log("Controller: Generating training plan");
 
-    // Call the service function which handles OpenAI integration internally
+    // Service: Generate training plan with AI
     const populatedPlan = await trainingPlanService.generateTrainingPlanWithAI(
       req.body,
       userId
     );
 
-    console.log("=== TRAINING PLAN GENERATED SUCCESSFULLY ===");
+    console.log("Controller: Training plan generated successfully");
 
     res.json({
       success: true,
@@ -187,7 +123,7 @@ export const generateTrainingPlan = async (req, res) => {
       trainingPlan: populatedPlan,
     });
   } catch (error) {
-    console.error("=== ERROR GENERATING TRAINING PLAN ===");
+    console.error("Controller: Error generating training plan");
     console.error("Error:", error);
     res.status(500).json({ error: error.message });
   }

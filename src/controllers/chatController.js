@@ -1,62 +1,57 @@
-import OpenAI from 'openai';
-import dotenv from 'dotenv';
+import * as chatService from '../services/chatService.js';
 
-// Ensure environment variables are loaded
-dotenv.config();
-
-// Log API key presence (not the actual key)
-console.log('OpenAI API Key status:', process.env.OPENAI_API_KEY ? 'Present' : 'Missing');
-console.log('OpenAI API Key length:', process.env.OPENAI_API_KEY ? process.env.OPENAI_API_KEY.length : 0);
-
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+// Log API key status on startup
+const apiKeyStatus = chatService.getApiKeyStatus();
+console.log('OpenAI API Key status:', apiKeyStatus.present ? 'Present' : 'Missing');
 
 export const generateChatResponse = async (req, res) => {
   try {
-    // You can optionally use req.body for dynamic input, or just use the static prompt for now
-    if (!process.env.OPENAI_API_KEY) {
-      console.error('OpenAI API key is not configured');
-      return res.status(500).json({ error: 'OpenAI API key is not configured' });
-    }
-
     const { message } = req.body;
 
-    try {
-      // Use the OpenAI responses.create API with a prompt ID
-      const response = await openai.responses.create({
-        prompt: {
-          id: "pmpt_6863f65e8d388195879d55045a15cfab07d55f0b2d1d887d",
-          version: "4",
-          variables: {
-            user_question: message
-          }
-        }
-      });
-      console.log('Successfully generated response:', response);
-      res.json({ response });
-    } catch (openaiError) {
-      console.error('OpenAI API Error:', openaiError);
-      if (openaiError.status === 429) {
-        return res.status(500).json({ 
-          error: 'OpenAI API Quota Exceeded',
-          details: 'Please check your API key billing status at https://platform.openai.com/account/billing'
-        });
-      }
-      if (openaiError.response) {
-        return res.status(500).json({ 
-          error: 'OpenAI API Error',
-          details: openaiError.response.data.error?.message || openaiError.response.data
-        });
-      } else {
-        return res.status(500).json({ 
-          error: 'Failed to communicate with OpenAI API',
-          details: openaiError.message
-        });
-      }
+    if (!message) {
+      return res.status(400).json({ error: 'Message is required' });
     }
+
+    const response = await chatService.generateChatResponse(message);
+    res.json({ response });
   } catch (error) {
-    console.error('General Error in generateChatResponse:', error);
+    console.error('Controller: Error generating chat response:', error);
+    
+    // Handle OpenAI SDK errors directly
+    if (error.status === 401) {
+      return res.status(500).json({ 
+        error: 'OpenAI API key is invalid or not configured',
+        details: error.message
+      });
+    }
+    
+    if (error.status === 429) {
+      return res.status(500).json({ 
+        error: 'OpenAI API Quota Exceeded',
+        details: 'Please check your API key billing status at https://platform.openai.com/account/billing'
+      });
+    }
+    
+    if (error.status >= 400 && error.status < 500) {
+      return res.status(400).json({ 
+        error: 'OpenAI API Error',
+        details: error.message
+      });
+    }
+    
+    if (error.status >= 500) {
+      return res.status(500).json({ 
+        error: 'OpenAI API Server Error',
+        details: error.message
+      });
+    }
+    
+    // Handle service layer validation errors
+    if (error.message === 'Message is required and must be a string') {
+      return res.status(400).json({ error: error.message });
+    }
+    
+    // Generic error handling
     res.status(500).json({ 
       error: 'Failed to generate response',
       details: error.message
