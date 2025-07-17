@@ -84,16 +84,10 @@ export async function generateTrainingPlanWithAI(body, userId) {
     today,
   } = body;
 
-  console.log(
-    "=== SERVICE: Fetching recent activities for user:",
-    userId,
-    "==="
-  );
   // Fetch user's recent activities for AI context
   const activities =
     (await getRecentActivitiesForAI(userId)) || "No recent activities found";
-  console.log("=== SERVICE: Recent activities retrieved ===");
-  console.log("Activities data:", activities);
+
 
   // Prepare all variables for the prompt
   const promptVariables = {
@@ -110,18 +104,6 @@ export async function generateTrainingPlanWithAI(body, userId) {
     activities,
   };
 
-  // Log all parameters being sent to OpenAI
-  console.log("=== OPENAI PROMPT DETAILS ===");
-  console.log(
-    "Prompt ID: pmpt_6865250f55bc8196841d2c4c14ab562a025a5e49e862b4f6"
-  );
-  console.log("Prompt Version: 15");
-  console.log("=== PROMPT VARIABLES ===");
-  Object.entries(promptVariables).forEach(([key, value]) => {
-    console.log(`${key}:`, value);
-  });
-  console.log("=== END VARIABLES ===");
-
   const response = await openai.responses.create({
     prompt: {
       id: "pmpt_6865250f55bc8196841d2c4c14ab562a025a5e49e862b4f6",
@@ -130,7 +112,7 @@ export async function generateTrainingPlanWithAI(body, userId) {
     },
   });
 
-  console.log("=== OPENAI RESPONSE RECEIVED ===");
+  console.log("OpenAI response received");
 
   let planJson =
     response.output_text ||
@@ -141,7 +123,7 @@ export async function generateTrainingPlanWithAI(body, userId) {
   const planData = JSON.parse(planJson);
   const populatedPlan = await importTrainingPlanForUser(userId, planData);
 
-  console.log("=== TRAINING PLAN IMPORTED SUCCESSFULLY ===");
+  console.log("Training plan imported successfully");
 
   return populatedPlan;
 }
@@ -150,13 +132,17 @@ export async function importTrainingPlanForUser(userId, data) {
   const user = await User.findById(userId);
   if (!user) throw new Error("User not found");
   const existingPlan = await TrainingPlan.findOne({ user: userId });
+  // Delete existing training plan if it exists
   if (existingPlan) {
     await TrainingSession.deleteMany({ trainingPlan: existingPlan._id });
     await Goal.findOneAndDelete({ trainingPlan: existingPlan._id });
     await TrainingPlan.findByIdAndDelete(existingPlan._id);
   }
+
   if (!data || !data.trainingPlan)
     throw new Error("Missing or invalid training plan data");
+
+  // Create new training plan
   const trainingPlan = await TrainingPlan.create({
     scheduledDate: new Date(data.trainingPlan.scheduledDate),
     description: data.trainingPlan.description,
@@ -166,6 +152,8 @@ export async function importTrainingPlanForUser(userId, data) {
     trainingSessions: [],
     goal: null,
   });
+
+  // Create new training sessions
   const sessions = await Promise.all(
     data.trainingPlan.trainingSessions.map(async (session) => {
       const newSession = await TrainingSession.create({
@@ -177,15 +165,17 @@ export async function importTrainingPlanForUser(userId, data) {
       return newSession;
     })
   );
+
+  // Update training plan with new sessions
   await TrainingPlan.findByIdAndUpdate(trainingPlan._id, {
     trainingSessions: sessions.map((s) => s._id),
   });
+
+  // Create new goal
   let goal = await Goal.findOne({ trainingPlan: trainingPlan._id });
+
+  // Update goal if it exists
   if (goal) {
-    console.log("Goal update - Raw dates from AI:", {
-      startDate: data.trainingPlan.goal.startDate,
-      endDate: data.trainingPlan.goal.endDate,
-    });
     goal = await Goal.findByIdAndUpdate(
       goal._id,
       {
@@ -195,31 +185,22 @@ export async function importTrainingPlanForUser(userId, data) {
       },
       { new: true }
     );
-    console.log("Goal update - Parsed dates:", {
-      startDate: goal.startDate,
-      endDate: goal.endDate,
-    });
   } else {
-    console.log("Goal creation - Raw dates from AI:", {
-      startDate: data.trainingPlan.goal.startDate,
-      endDate: data.trainingPlan.goal.endDate,
-    });
     goal = await Goal.create({
       ...data.trainingPlan.goal,
       startDate: new Date(data.trainingPlan.goal.startDate),
       endDate: new Date(data.trainingPlan.goal.endDate),
       trainingPlan: trainingPlan._id,
     });
-    console.log("Goal creation - Parsed dates:", {
-      startDate: goal.startDate,
-      endDate: goal.endDate,
-    });
   }
+
+  // Update training plan with new goal
   await TrainingPlan.findByIdAndUpdate(trainingPlan._id, { goal: goal._id });
+
+  // Update user with new training plan
   await User.findByIdAndUpdate(userId, { trainingPlan: trainingPlan._id });
-  
+
   // Link existing answers to the newly created training plan
-  // This handles the case where users completed the questionnaire before having a training plan
   await Answer.updateMany(
     { user: userId, trainingPlan: null },
     { trainingPlan: trainingPlan._id }
