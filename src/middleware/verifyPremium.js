@@ -101,19 +101,19 @@ export const checkPremiumStatus = async (req, res, next) => {
 };
 
 /**
- * Middleware specifically for questionnaire updates
- * Allows premium users always, free users only if they don't have active training plans
+ * Middleware for features that allow premium users always, but restrict free users with active training plans
+ * Used for questionnaire updates and training plan generation
  */
-export const verifyQuestionnaireUpdate = async (req, res, next) => {
+export const verifyPlanRestriction = async (req, res, next) => {
   try {
-    console.log('=== Questionnaire Update Verification Started ===');
+    console.log('=== Feature Access Verification Started ===');
     console.log('User ID from token:', req.user.sub);
 
     // Get user with subscription data
     const user = await User.findById(req.user.sub).populate('subscription');
     
     if (!user) {
-      console.log('Questionnaire verification failed: User not found');
+      console.log('Feature verification failed: User not found');
       return res.status(404).json({
         message: "User not found",
         code: "USER_NOT_FOUND"
@@ -135,9 +135,9 @@ export const verifyQuestionnaireUpdate = async (req, res, next) => {
       isPremium: isPremium
     });
 
-    // Premium users can always update questionnaire
+    // Premium users can always access the feature
     if (isPremium) {
-      console.log('=== Premium User - Questionnaire Update Allowed ===');
+      console.log('=== Premium User - Feature Access Allowed ===');
       return next();
     }
 
@@ -175,25 +175,26 @@ export const verifyQuestionnaireUpdate = async (req, res, next) => {
     });
 
     if (hasActivePlans) {
-      console.log('Questionnaire verification failed: Free user with active training plans');
+      console.log('Feature verification failed: Free user with active training plans');
       return res.status(403).json({
-        message: "Premium subscription required to update questionnaire during active training plan",
+        message: "Premium subscription required to access this feature during active training plan",
         code: "PREMIUM_REQUIRED",
-        userMessage: "You currently have an active training plan. Premium users can update their questionnaire answers anytime during their training plan, while free users need to wait until their current plan is completed.",
+        userMessage: "You currently have an active training plan. Premium users can access this feature anytime during their training plan, while free users need to wait until their current plan is completed.",
         planEndDate: latestPlanEndDate?.toISOString().split('T')[0] // Include plan end date for frontend
       });
     }
 
-    console.log('=== Free User with No Active Plans - Questionnaire Update Allowed ===');
-    // Free user with no active training plans can update
+    console.log('=== Free User with No Active Plans - Feature Access Allowed ===');
+    // Free user with no active training plans can access the feature
     next();
   } catch (error) {
-    console.error('=== Questionnaire Verification Error ===');
+    console.error('=== Feature Verification Error ===');
     console.error('Error details:', error);
     return res.status(500).json({
-      message: "Failed to verify questionnaire update permissions",
-      code: "QUESTIONNAIRE_CHECK_ERROR",
+      message: "Failed to verify feature access permissions",
+      code: "FEATURE_ACCESS_ERROR",
       userMessage: "Unable to verify permissions. Please try again."
     });
   }
 }; 
+
