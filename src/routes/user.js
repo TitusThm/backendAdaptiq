@@ -10,6 +10,7 @@ import {
   updateNotificationsController,
 } from "../controllers/userController.js";
 import { verifyToken } from "../middleware/verifyToken.js";
+import { verifyPremium } from "../middleware/verifyPremium.js";
 
 const router = express.Router();
 
@@ -44,7 +45,7 @@ router.delete("/profile-picture", verifyToken, deleteProfilePictureController);
 
 // Update privacy setting endpoint
 router.put("/privacy", verifyToken, updatePrivacyController);
-router.put("/notifications", verifyToken, updateNotificationsController);
+router.put("/notifications", verifyToken, verifyPremium, updateNotificationsController);
 
 // Delete user endpoint
 router.delete("/delete", verifyToken, deleteUserController);
