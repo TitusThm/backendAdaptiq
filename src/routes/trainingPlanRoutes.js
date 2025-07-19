@@ -1,5 +1,5 @@
 import express from 'express';
-import { getTrainingPlans, generateTrainingPlan, exportTrainingPlanICS, getNextTrainingSession } from '../controllers/trainingPlanController.js';
+import { getTrainingPlans, generateTrainingPlan, exportTrainingPlanICS, getNextTrainingSession, updateTrainingPlan } from '../controllers/trainingPlanController.js';
 import { verifyToken } from '../middleware/verifyToken.js';
 import { verifyPremium, verifyPlanRestriction } from '../middleware/verifyPremium.js';
 
@@ -13,5 +13,6 @@ router.get('/', getTrainingPlans);
 router.get('/export-ics', verifyPremium, exportTrainingPlanICS)
 router.post('/generate', verifyPlanRestriction, generateTrainingPlan);
 router.get('/next-session', getNextTrainingSession);
+router.put('/', updateTrainingPlan);
 
 export default router; 

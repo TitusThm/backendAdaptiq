@@ -219,4 +219,25 @@ export async function importTrainingPlanForUser(userId, data) {
   return populatedPlan;
 }
 
+export async function updateTrainingPlan(userId, updates) {
+  // Only allow updating certain fields
+  const allowedFields = ['description', 'streak', 'completed', 'goal', 'updatedAtDate'];
+  const updateData = {};
+  for (const key of allowedFields) {
+    if (key in updates) {
+      updateData[key] = updates[key];
+    }
+  }
+  const updatedPlan = await TrainingPlan.findOneAndUpdate(
+    { user: userId },
+    updateData,
+    { new: true }
+  )
+    .populate({ path: 'trainingSessions', options: { sort: { scheduledDate: 1 } } })
+    .populate('goal')
+    .populate('answers');
+  if (!updatedPlan) throw new Error('Training plan not found');
+  return updatedPlan;
+}
+
 

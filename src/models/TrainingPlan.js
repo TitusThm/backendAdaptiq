@@ -47,6 +47,10 @@ const trainingPlanSchema = new Schema({
             ref: 'Answer'
         }],
         default: []
+    },
+    updatedAtDate: {
+        type: Date,
+        required: false
     }
 }, {
     timestamps: true

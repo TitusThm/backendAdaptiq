@@ -92,6 +92,21 @@ export const getNextTrainingSession = async (req, res) => {
   }
 };
 
+export const updateTrainingPlan = async (req, res) => {
+  try {
+    const userId = req.user.sub;
+    if (!userId) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+    const updates = req.body;
+    const updatedPlan = await trainingPlanService.updateTrainingPlan(userId, updates);
+    res.json({ success: true, trainingPlan: updatedPlan });
+  } catch (error) {
+    console.error('Error updating training plan:', error);
+    res.status(500).json({ error: error.message || 'Failed to update training plan' });
+  }
+};
+
 export const generateTrainingPlan = async (req, res) => {
   try {
     const {
