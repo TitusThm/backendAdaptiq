@@ -19,15 +19,15 @@ try {
     storage = new Storage({ projectId }); // Uses Application Default Credentials
   }
 } catch (error) {
-  console.error("❌ Failed to initialize Google Cloud Storage:", error);
+  console.error("Failed to initialize Google Cloud Storage:", error);
   storage = null;
 }
 
 const bucketName = process.env.GOOGLE_CLOUD_STORAGE_BUCKET;
 const bucket = storage?.bucket(bucketName || "");
 
-console.log("✅ Google Cloud Storage initialized:", !!storage);
-console.log("📦 Bucket configured:", !!bucket && !!bucketName);
+console.log("Google Cloud Storage initialized:", !!storage);
+console.log("Bucket configured:", !!bucket && !!bucketName);
 
 // ---- Upload Profile Picture ----
 export const uploadProfilePicture = async (file, userId) => {
@@ -56,7 +56,7 @@ export const uploadProfilePicture = async (file, userId) => {
     });
 
     stream.on("error", (err) => {
-      console.error("❌ Upload error:", err);
+      console.error("Upload error:", err);
       reject({
         message: "Failed to upload file to Google Cloud Storage",
         code: "UPLOAD_ERROR",
@@ -82,7 +82,7 @@ export const uploadProfilePicture = async (file, userId) => {
 // ---- Delete Profile Picture ----
 export const deleteProfilePicture = async (fileName) => {
   if (!storage || !bucket) {
-    console.warn("⚠️ Google Cloud Storage not configured for deletion");
+    console.warn("Google Cloud Storage not configured for deletion");
     return false;
   }
 
@@ -92,7 +92,7 @@ export const deleteProfilePicture = async (fileName) => {
     fileName.includes("=s96-c") ||
     fileName.includes("ACg8ocI")
   ) {
-    console.log("ℹ️ Skipping deletion of Google profile picture URL");
+    console.log("Skipping deletion of Google profile picture URL");
     return true;
   }
 
@@ -101,7 +101,7 @@ export const deleteProfilePicture = async (fileName) => {
     await file.delete();
     return true;
   } catch (error) {
-    console.error("❌ Delete error:", error);
+    console.error("Delete error:", error);
     return false;
   }
 };
