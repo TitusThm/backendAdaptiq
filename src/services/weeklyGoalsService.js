@@ -127,13 +127,13 @@ class WeeklyGoalsService {
    * @param {string} userId - The user's ID
    * @param {string} sessionId - The training session ID
    * @param {boolean} completed - Completion status
-   * @returns {Promise<Object>} - Updated session
+   * @returns {Promise<Object>} - Updated session with potential plan completion info
    * @throws {Error} If session not found or unauthorized
    */
   async updateSessionCompletion(userId, sessionId, completed) {
     try {
       // Find the training plan for this user
-      const trainingPlan = await TrainingPlan.findOne({ user: userId });
+      const trainingPlan = await TrainingPlan.findOne({ user: userId }).populate('trainingSessions');
       
       if (!trainingPlan) {
         throw {
@@ -157,6 +157,26 @@ class WeeklyGoalsService {
 
       session.completed = completed;
       await session.save();
+
+      // If session was marked as completed, check if this is the last session in the plan
+      if (completed === true && !trainingPlan.completed) {
+        // Find the session with the latest scheduled date (the last session)
+        const lastSession = trainingPlan.trainingSessions.reduce((latest, current) => {
+          return new Date(current.scheduledDate) > new Date(latest.scheduledDate) ? current : latest;
+        });
+
+        // If the session being completed is the last session, mark the training plan as completed
+        if (lastSession._id.toString() === sessionId) {
+          await TrainingPlan.findByIdAndUpdate(trainingPlan._id, { completed: true });
+          console.log(`Training plan ${trainingPlan._id} marked as completed for user ${userId} - last session completed`);
+          
+          // Return session with plan completion flag
+          return {
+            ...session.toObject(),
+            trainingPlanCompleted: true
+          };
+        }
+      }
 
       return session;
 
