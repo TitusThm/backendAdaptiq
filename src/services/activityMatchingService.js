@@ -72,21 +72,33 @@ export async function matchActivityWithSession(activity, userId) {
 
         await activity.constructor.findByIdAndUpdate(activity._id, {
           trainingSession: session._id,
-        }); // If the session is completed, check if it's the last session of the training plan
-        let trainingPlan = null;
-        if (session.completed) {
-          console.log("Session completed");
-          const lastSession = await TrainingSession.findOne({
-            user: userId,
-          }).sort({ scheduledDate: -1 });
-          if (lastSession === session) {
-            console.log("Last session completed");
-            trainingPlan = await TrainingPlan.findOne({ user: userId });
-            if (trainingPlan) {
-              // If the training plan exists, mark it as completed
-              trainingPlan.completed = true;
-              await trainingPlan.save();
-            }
+        });
+
+        // Check if this was the last session of the training plan
+        let trainingPlanCompleted = false;
+        const allUserSessions = await TrainingSession.find({
+          trainingPlan: trainingPlan._id,
+        })
+          .sort({ scheduledDate: -1 })
+          .limit(1);
+
+        console.log("allUserSessions", allUserSessions);
+        // Check if this session was the last one and if all sessions are now completed
+        const isLastSession =
+          allUserSessions[0]?._id.toString() === session._id.toString();
+
+        console.log("last session id", allUserSessions[0]?._id);
+        console.log("current session id", session._id);
+        console.log("isLastSession", isLastSession);
+        if (isLastSession) {
+          console.log(
+            "Last session completed - marking training plan as complete"
+          );
+          const trainingPlan = await TrainingPlan.findOne({ user: userId });
+          if (trainingPlan) {
+            trainingPlan.completed = true;
+            await trainingPlan.save();
+            trainingPlanCompleted = true;
           }
         }
 
@@ -105,6 +117,7 @@ export async function matchActivityWithSession(activity, userId) {
             dataSource: activity.dataSource,
           },
           matchDetails: matchResult,
+          trainingPlanCompleted: trainingPlanCompleted,
         };
       }
     }
