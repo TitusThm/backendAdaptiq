@@ -74,6 +74,34 @@ export async function matchActivityWithSession(activity, userId) {
           trainingSession: session._id,
         });
 
+        // Check if this was the last session of the training plan
+        let trainingPlanCompleted = false;
+        const allUserSessions = await TrainingSession.find({
+          trainingPlan: trainingPlan._id,
+        })
+          .sort({ scheduledDate: -1 })
+          .limit(1);
+
+        console.log("allUserSessions", allUserSessions);
+        // Check if this session was the last one and if all sessions are now completed
+        const isLastSession =
+          allUserSessions[0]?._id.toString() === session._id.toString();
+
+        console.log("last session id", allUserSessions[0]?._id);
+        console.log("current session id", session._id);
+        console.log("isLastSession", isLastSession);
+        if (isLastSession) {
+          console.log(
+            "Last session completed - marking training plan as complete"
+          );
+          const trainingPlan = await TrainingPlan.findOne({ user: userId });
+          if (trainingPlan) {
+            trainingPlan.completed = true;
+            await trainingPlan.save();
+            trainingPlanCompleted = true;
+          }
+        }
+
         return {
           matched: true,
           session: {
@@ -89,6 +117,7 @@ export async function matchActivityWithSession(activity, userId) {
             dataSource: activity.dataSource,
           },
           matchDetails: matchResult,
+          trainingPlanCompleted: trainingPlanCompleted,
         };
       }
     }
@@ -135,9 +164,19 @@ function checkSessionMatch(activity, session) {
   // Log failures for debugging
   if (!distanceMatch || !paceMatch) {
     const failures = [];
-    if (!distanceMatch) failures.push(`distance ${activityDistanceKm.toFixed(2)}km < ${minRequiredDistance.toFixed(2)}km`);
-    if (!paceMatch) failures.push(`pace ${actualPace.toFixed(2)}min/km > ${maxAcceptablePace.toFixed(2)}min/km (too slow)`);
-    
+    if (!distanceMatch)
+      failures.push(
+        `distance ${activityDistanceKm.toFixed(
+          2
+        )}km < ${minRequiredDistance.toFixed(2)}km`
+      );
+    if (!paceMatch)
+      failures.push(
+        `pace ${actualPace.toFixed(2)}min/km > ${maxAcceptablePace.toFixed(
+          2
+        )}min/km (too slow)`
+      );
+
     console.log("Match criteria not met:", failures.join(", "));
   }
 
@@ -150,6 +189,6 @@ function checkSessionMatch(activity, session) {
     durationPercentage: (activityDurationMinutes / session.duration) * 100,
     plannedPace: plannedPace,
     actualPace: actualPace,
-    paceDeviation: ((actualPace - plannedPace) / plannedPace) * 100
+    paceDeviation: ((actualPace - plannedPace) / plannedPace) * 100,
   };
-} 
+}

@@ -1,11 +1,10 @@
-import express from 'express';
-import { exchangeToken, handleStravaWebhook } from '../controllers/stravaController.js';
-import { verifyToken } from '../middleware/verifyToken.js';
-import AuthProvider from '../models/AuthProvider.js';
-import stravaConfig from '../config/strava.js';
-import axios from 'axios';
-import Activity, { Sources } from '../models/Activity.js';
-import { ActivityTypes } from '../models/TrainingSession.js';
+import express from "express";
+import {
+  exchangeToken,
+  handleStravaWebhook,
+  disconnectStravaController,
+} from "../controllers/stravaController.js";
+import { verifyToken } from "../middleware/verifyToken.js";
 
 const router = express.Router();
 
@@ -17,30 +16,32 @@ const router = express.Router();
  */
 
 // Test route to verify router is working (for development only)
-router.get('/test', (req, res) => {
-  res.json({ message: 'Strava router is working' });
+router.get("/test", (req, res) => {
+  res.json({ message: "Strava router is working" });
 });
 
-const VERIFY_TOKEN = "098242903874ahdw832"; 
+const VERIFY_TOKEN = "098242903874ahdw832";
 
-router.get('/webhook', (req, res) => {
+router.get("/webhook", (req, res) => {
   console.log("webhook pinged");
-  const mode = req.query['hub.mode'];
-  const token = req.query['hub.verify_token'];
-  const challenge = req.query['hub.challenge'];
+  const mode = req.query["hub.mode"];
+  const token = req.query["hub.verify_token"];
+  const challenge = req.query["hub.challenge"];
   console.log(mode);
   console.log(challenge);
-  if (mode === 'subscribe' && token === VERIFY_TOKEN) {
-    res.status(200).json({ 'hub.challenge': challenge });
+  if (mode === "subscribe" && token === VERIFY_TOKEN) {
+    res.status(200).json({ "hub.challenge": challenge });
   } else {
     res.sendStatus(403);
   }
 });
 
-router.post('/webhook', handleStravaWebhook);
+router.post("/webhook", handleStravaWebhook);
 
 // Protected endpoint for exchanging Strava code for activities
 // The frontend should call this endpoint with the code and a valid JWT
-router.post('/exchange', verifyToken, exchangeToken);
+router.post("/exchange", verifyToken, exchangeToken);
+
+router.delete("/disconnect", verifyToken, disconnectStravaController);
 
 export default router;
