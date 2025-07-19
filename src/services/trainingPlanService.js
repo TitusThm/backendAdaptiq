@@ -226,6 +226,26 @@ export async function importTrainingPlanForUser(userId, data) {
  * @param {string} userId - The ID of the authenticated user
  * @returns {object} The updated session with potential trainingPlanCompleted flag
  */
+export async function updateTrainingPlan(userId, updates) {
+  // Only allow updating certain fields
+  const allowedFields = ['description', 'streak', 'completed', 'goal', 'updatedAtDate'];
+  const updateData = {};
+  for (const key of allowedFields) {
+    if (key in updates) {
+      updateData[key] = updates[key];
+    }
+  }
+  const updatedPlan = await TrainingPlan.findOneAndUpdate(
+    { user: userId },
+    updateData,
+    { new: true }
+  )
+    .populate({ path: 'trainingSessions', options: { sort: { scheduledDate: 1 } } })
+    .populate('goal')
+    .populate('answers');
+  if (!updatedPlan) throw new Error('Training plan not found');
+  return updatedPlan;
+
 export async function updateTrainingSession(sessionId, update, userId) {
   const session = await TrainingSession.findByIdAndUpdate(sessionId, update, { new: true });
   
