@@ -3,7 +3,7 @@ import stravaConfig from '../config/strava.js';
 import Activity, { Sources } from '../models/Activity.js';
 import AuthProvider from '../models/AuthProvider.js';
 import { ActivityTypes } from '../models/TrainingSession.js';
-import { matchActivityWithSession } from '../services/trainingPlanService.js';
+import { matchActivityWithSession } from '../services/activityMatchingService.js';
 import { saveStravaActivity } from '../services/stravaService.js';
 import Notification from '../models/Notification.js';
 

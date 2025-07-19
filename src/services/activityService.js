@@ -1,5 +1,5 @@
 import Activity, { Sources } from "../models/Activity.js";
-import { matchActivityWithSession } from "./trainingPlanService.js";
+import { matchActivityWithSession } from "./activityMatchingService.js";
 import Notification from "../models/Notification.js";
 
 export const createActivity = async ({
