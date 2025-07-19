@@ -35,12 +35,12 @@ const trainingSessionSchema = new Schema({
     duration: {
         type: Number, // Integer in minutes
         required: true,
-        min: 1
+        min: 0
     },
     distance: {
         type: Number, // Float in kilometers
         required: true,
-        min: 0.1,
+        min: 0,
         get: v => parseFloat(v.toFixed(2)), // Round to 2 decimal places when retrieving
         set: v => parseFloat(v.toFixed(2))  // Round to 2 decimal places when saving
     },

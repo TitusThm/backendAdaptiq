@@ -107,7 +107,7 @@ export async function generateTrainingPlanWithAI(body, userId) {
   const response = await openai.responses.create({
     prompt: {
       id: "pmpt_6865250f55bc8196841d2c4c14ab562a025a5e49e862b4f6",
-      version: "15",
+      version: "18",
       variables: promptVariables,
     },
   });
@@ -217,6 +217,49 @@ export async function importTrainingPlanForUser(userId, data) {
     .populate("goal")
     .populate("answers");
   return populatedPlan;
+}
+
+/**
+ * Update a training session and handle training plan completion logic
+ * @param {string} sessionId - The ID of the training session to update
+ * @param {object} update - The update data for the session
+ * @param {string} userId - The ID of the authenticated user
+ * @returns {object} The updated session with potential trainingPlanCompleted flag
+ */
+export async function updateTrainingSession(sessionId, update, userId) {
+  const session = await TrainingSession.findByIdAndUpdate(sessionId, update, { new: true });
+  
+  if (!session) {
+    throw new Error("Training session not found");
+  }
+
+  // Check if this session belongs to the authenticated user
+  const trainingPlan = await TrainingPlan.findById(session.trainingPlan).populate('trainingSessions');
+  if (!trainingPlan || trainingPlan.user.toString() !== userId) {
+    throw new Error('Unauthorized to update this session');
+  }
+
+  // If session was marked as completed, check if this is the last session in the plan
+  if (update.completed === true && !trainingPlan.completed) {
+    // Find the session with the latest scheduled date (the last session)
+    const lastSession = trainingPlan.trainingSessions.reduce((latest, current) => {
+      return new Date(current.scheduledDate) > new Date(latest.scheduledDate) ? current : latest;
+    });
+
+    // If the session being completed is the last session, mark the training plan as completed
+    if (lastSession._id.toString() === sessionId) {
+      await TrainingPlan.findByIdAndUpdate(trainingPlan._id, { completed: true });
+      console.log(`Training plan ${trainingPlan._id} marked as completed for user ${userId} - last session completed`);
+      
+      // Return additional flag to indicate plan completion
+      return {
+        ...session.toObject(),
+        trainingPlanCompleted: true
+      };
+    }
+  }
+
+  return session;
 }
 
 

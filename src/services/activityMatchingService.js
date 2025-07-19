@@ -7,7 +7,7 @@ import TrainingSession from "../models/TrainingSession.js";
  * Matching criteria:
  * - Same date and activity type
  * - Session not completed and not linked to another activity
- * - Activity achieves ≥90% of planned distance AND duration
+ * - Activity achieves ≥90% of planned distance
  * - Activity pace not more than 20% slower than planned pace
  * - First matching session wins
  *
@@ -118,7 +118,7 @@ export async function matchActivityWithSession(activity, userId) {
 }
 
 /**
- * Checks if activity meets session performance criteria (≥90% of planned distance AND duration AND pace not >20% slower)
+ * Checks if activity meets session performance criteria (≥90% of planned distance AND pace not >20% slower)
  *
  * @param {Object} activity - Activity (distance in meters, duration in seconds)
  * @param {Object} session - Session (distance in km, duration in minutes)
@@ -149,19 +149,13 @@ function checkSessionMatch(activity, session) {
   const paceMatch = actualPace <= maxAcceptablePace;
 
   // Log failures for debugging
-  if (!distanceMatch || !durationMatch || !paceMatch) {
+  if (!distanceMatch || !paceMatch) {
     const failures = [];
     if (!distanceMatch)
       failures.push(
         `distance ${activityDistanceKm.toFixed(
           2
         )}km < ${minRequiredDistance.toFixed(2)}km`
-      );
-    if (!durationMatch)
-      failures.push(
-        `duration ${activityDurationMinutes.toFixed(
-          1
-        )}min < ${minRequiredDuration.toFixed(1)}min`
       );
     if (!paceMatch)
       failures.push(
@@ -174,7 +168,7 @@ function checkSessionMatch(activity, session) {
   }
 
   return {
-    matches: distanceMatch && durationMatch && paceMatch,
+    matches: distanceMatch && paceMatch,
     distanceMatch,
     durationMatch,
     paceMatch,
