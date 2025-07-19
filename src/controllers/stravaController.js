@@ -6,12 +6,14 @@ import { ActivityTypes } from '../models/TrainingSession.js';
 import { matchActivityWithSession } from '../services/activityMatchingService.js';
 import { saveStravaActivity } from '../services/stravaService.js';
 import Notification from '../models/Notification.js';
+import { addUserAuthProvider } from '../services/userService.js';
 
 // Controller to handle Strava code exchange and activity import
 export const exchangeToken = async (req, res) => {
   try {
     // 1. Get the Strava authorization code from the request body (sent by frontend)
     const { code } = req.body;
+    console.log("exchange token called")
 
     // 2. Exchange the code for Strava access and refresh tokens
     const response = await axios.post(stravaConfig.authUrl, {
@@ -23,7 +25,7 @@ export const exchangeToken = async (req, res) => {
 
     const { access_token, refresh_token, expires_at, athlete } = response.data;
 
-    await AuthProvider.findOneAndUpdate(
+    const newAuthProvider = await AuthProvider.findOneAndUpdate(
       { user: req.user.sub, provider: 'STRAVA' },
       { 
         accessToken: access_token,
@@ -33,7 +35,7 @@ export const exchangeToken = async (req, res) => {
       },
       { upsert: true, new: true }
     );
-    
+
     // 3. Fetch the user's activities from Strava using the access token
     let activities;
     try {

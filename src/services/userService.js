@@ -270,3 +270,71 @@ export const deleteUser = async (userId) => {
     };
   }
 };
+
+
+export const addUserAuthProvider = async ({
+  newAuthProvider
+}) => {
+  try {
+    console.log("called add auth provider")
+    console.log(newAuthProvider);
+    const userId = newAuthProvider.user
+    const provider =  newAuthProvider.provider
+    const accessToken = newAuthProvider.accessToken = null
+    const refreshToken = newAuthProvider.refreshToken = null
+    const expiresAt = newAuthProvider.expiresAt = null
+    const provider_id = newAuthProvider.provider_id = null
+    // Find the user
+    const user = await User.findById(userId);
+    if (!user) {
+      throw {
+        message: "User not found",
+        code: "USER_NOT_FOUND",
+      };
+    }
+
+    // Check if this provider is already linked
+    let authProvider = await AuthProvider.findOne({
+      user: userId,
+      provider: provider,
+    });
+
+    if (authProvider) {
+      // Update existing auth provider
+      authProvider = await AuthProvider.findOneAndUpdate(
+        { user: userId, provider: provider },
+        {
+          accessToken: accessToken,
+          refreshToken: refreshToken,
+          expiresAt: expiresAt,
+          provider_id: provider_id,
+        },
+        { new: true }
+      );
+    } else {
+      // Create new auth provider for user
+      authProvider = await new AuthProvider({
+        user: userId,
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+        expiresAt: expiresAt,
+        provider_id: provider_id,
+        provider: provider,
+      }).save();
+      // Add new provider to user's authProviders array
+      console.log("pushed new auth provider")
+      user.authProviders.push(authProvider._id);
+      await user.save();
+    }
+
+    // Optionally, return the updated user with populated authProviders
+    const updatedUser = await User.findById(userId).populate('authProviders');
+    return updatedUser;
+  } catch (error) {
+    console.error("Add user auth provider error:", error);
+    throw {
+      message: error.message || "Failed to add/update user auth provider",
+      code: error.code || "USER_AUTH_PROVIDER_ERROR",
+    };
+  }
+};
