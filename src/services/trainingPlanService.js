@@ -246,6 +246,8 @@ export async function updateTrainingPlan(userId, updates) {
   if (!updatedPlan) throw new Error('Training plan not found');
   return updatedPlan;
 
+}
+
 export async function updateTrainingSession(sessionId, update, userId) {
   const session = await TrainingSession.findByIdAndUpdate(sessionId, update, { new: true });
   
