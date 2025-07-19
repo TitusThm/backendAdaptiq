@@ -39,16 +39,6 @@ router.get('/webhook', (req, res) => {
 
 router.post('/webhook', handleStravaWebhook);
 
-// Helper function to map Strava activity types to our ActivityTypes enum
-function mapStravaType(stravaType) {
-  const typeMap = {
-    'Run': ActivityTypes.RUNNING,
-    'Ride': ActivityTypes.CYCLING,
-    'Swim': ActivityTypes.SWIMMING
-  };
-  return typeMap[stravaType] || ActivityTypes.RUNNING; // Default to RUNNING if type unknown
-}
-
 // Protected endpoint for exchanging Strava code for activities
 // The frontend should call this endpoint with the code and a valid JWT
 router.post('/exchange', verifyToken, exchangeToken);
