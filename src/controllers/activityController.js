@@ -8,12 +8,12 @@ export const createActivity = async (req, res) => {
             user: req.user.sub
         };
 
-        const activity = await activityService.createActivity(activityData);
+        const { activity, autoMatchResult } = await activityService.createActivity(activityData);
         
-        // Convert Mongoose document to plain object and preserve autoMatchResult
+        // Convert Mongoose document to plain object and add autoMatchResult
         const responseData = activity.toObject ? activity.toObject() : activity;
-        if (activity.autoMatchResult) {
-            responseData.autoMatchResult = activity.autoMatchResult;
+        if (autoMatchResult) {
+            responseData.autoMatchResult = autoMatchResult;
         }
         
         res.status(201).json(responseData);

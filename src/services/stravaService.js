@@ -1,6 +1,5 @@
 import Activity, { Sources } from "../models/Activity.js";
 import Notification from "../models/Notification.js";
-import { matchActivityWithSession } from '../services/trainingPlanService.js';
 import { ActivityTypes } from '../models/TrainingSession.js';
 
 export async function saveStravaActivity(act, userId) {

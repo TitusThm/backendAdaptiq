@@ -1,5 +1,5 @@
 import Activity, { Sources } from "../models/Activity.js";
-import { matchActivityWithSession } from "./trainingPlanService.js";
+import { matchActivityWithSession } from "./activityMatchingService.js";
 import Notification from "../models/Notification.js";
 
 export const createActivity = async ({
@@ -48,19 +48,20 @@ export const createActivity = async ({
     console.log("Activity created successfully");
 
     // Auto-match with training sessions (best-effort, won't fail activity creation)
+    let autoMatchResult = null;
     try {
       const matchResult = await matchActivityWithSession(savedActivity, user);
       if (matchResult?.matched) {
         // Create persistent notification in database
         await Notification.createAutoMatchNotification(user, matchResult);
-        savedActivity.autoMatchResult = matchResult; // Still include for immediate frontend response
+        autoMatchResult = matchResult; // Store for return
       }
     } catch (matchError) {
       console.error("Auto-match error:", matchError.message);
       // Don't fail activity creation if matching fails
     }
 
-    return savedActivity;
+    return { activity: savedActivity, autoMatchResult };
   } catch (err) {
     console.error("Error details in service:", err);
     if (err.name === "ValidationError") {
