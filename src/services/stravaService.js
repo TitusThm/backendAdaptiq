@@ -1,6 +1,9 @@
 import Activity, { Sources } from "../models/Activity.js";
 import Notification from "../models/Notification.js";
 import { ActivityTypes } from '../models/TrainingSession.js';
+import axios from 'axios';
+import AuthProvider from '../models/AuthProvider.js';
+import stravaConfig from '../config/strava.js';
 
 export async function saveStravaActivity(act, userId) {
         // check if activity already exists in database
@@ -50,4 +53,94 @@ function mapStravaType(stravaType) {
 
 export async function checkActivityExists(stravaID, userId) {
   return await Activity.findOne({ stravaID, user: userId });
+}
+
+export async function importStravaActivityFromWebhook(athleteId, activityId) {
+  // Find the AuthProvider for this athlete
+  const authProvider = await AuthProvider.findOne(
+    { provider_id: athleteId, provider: 'STRAVA' }
+  );
+  if (!authProvider) {
+    console.log('No auth provider found');
+    return;
+  }
+
+  let accessToken = authProvider.accessToken;
+  const accessTokenExpired = (authProvider.expiresAt < new Date());
+  let activity;
+
+  try {
+    if (accessTokenExpired) {
+      const refreshToken = authProvider.refreshToken;
+      let response;
+      try {
+        response = await axios.post(stravaConfig.authUrl, {
+          client_id: stravaConfig.clientId,
+          client_secret: stravaConfig.clientSecret,
+          grant_type: 'refresh_token',
+          refresh_token: refreshToken,
+        });
+      } catch (actError) {
+        console.error('Failed to fetch new access token from Strava:', actError.message);
+        return;
+      }
+
+      const { access_token, refresh_token, expires_at } = response.data;
+      accessToken = access_token;
+
+      await AuthProvider.findOneAndUpdate(
+        { provider_id: athleteId, provider: 'STRAVA' },
+        {
+          accessToken: access_token,
+          refreshToken: refresh_token,
+          expiresAt: expires_at ? new Date(expires_at * 1000) : undefined,
+          provider_id: athleteId,
+        },
+        { upsert: true, new: true }
+      );
+    }
+
+    const activity_url = `${stravaConfig.singleActivitiesUrl}/${activityId}?include_all_efforts=`;
+    activity = await axios.get(activity_url, {
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+  } catch (actError) {
+    // Log the error message
+    console.error('Failed to fetch activity from Strava:', actError.message);
+    return;
+  }
+
+  // Check if activity already exists for this user
+  const existing = await checkActivityExists(activity.data.id, authProvider.user);
+  if (existing) {
+    return;
+  }
+
+  // Save the activity using the same logic as saveStravaActivity
+  const newActivity = {
+    type: mapStravaType(activity.data.type),
+    startTime: new Date(activity.data.start_date),
+    endTime: new Date(activity.data.start_date_local).getTime() + (activity.data.elapsed_time * 1000),
+    distance: activity.data.distance,
+    duration: activity.data.elapsed_time,
+    totalElevationGain: activity.data.total_elevation_gain,
+    averageSpeed: activity.data.average_speed,
+    calories: activity.data.calories,
+    name: activity.data.name,
+    averageHeartRate: activity.data.average_heartrate,
+    stravaID: activity.data.id,
+    dataSource: Sources.STRAVA,
+    lastUpdate: new Date(),
+    route: activity.data.map?.summary_polyline || null,
+    user: authProvider.user,
+  };
+
+  try {
+    await Activity.create(newActivity);
+  } catch (err) {
+    console.error('Error saving activity:', err.message);
+  }
 }

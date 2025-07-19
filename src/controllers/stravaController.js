@@ -4,7 +4,7 @@ import Activity, { Sources } from '../models/Activity.js';
 import AuthProvider from '../models/AuthProvider.js';
 import { ActivityTypes } from '../models/TrainingSession.js';
 import { matchActivityWithSession } from '../services/activityMatchingService.js';
-import { saveStravaActivity } from '../services/stravaService.js';
+import { saveStravaActivity, importStravaActivityFromWebhook } from '../services/stravaService.js';
 import Notification from '../models/Notification.js';
 import { addUserAuthProvider } from '../services/userService.js';
 
@@ -103,5 +103,29 @@ export const exchangeToken = async (req, res) => {
   } catch (err) {
     console.error('Strava callback error:', err.message);
     res.status(500).json({ error: 'Error in Strava callback process' });
+  }
+};
+
+// Controller to handle Strava webhook POST events
+export const handleStravaWebhook = async (req, res) => {
+  // Always respond 200 immediately (Strava requirement)
+  res.status(200).json({ received: true });
+
+  // Do the processing in the background
+  try {
+    const object_type = req.body.object_type;
+    if (object_type !== 'activity') return;
+
+    const activityId = req.body.object_id;
+    const athleteId = req.body.owner_id;
+
+    // Delegate to stravaService for full processing
+    try {
+      await importStravaActivityFromWebhook(athleteId, activityId);
+    } catch (err) {
+      console.error('Error processing Strava webhook activity:', err.message);
+    }
+  } catch (err) {
+    console.error('Strava webhook error:', err.message);
   }
 };
