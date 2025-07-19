@@ -3,8 +3,8 @@ import { sendDailyTrainingNotifications } from "../services/notificationService.
 
 export const sendTrainingReminders = schedules.task({
   id: "daily-training-notifications",
-  // Run at 5 AM every day
-  cron: "13 12 * 12 *",
+  // Run at 4 AM every day
+  cron: "0 4 * * *",
   maxDuration: 300, // 5 minutes max duration
   run: async () => {
     logger.info("Starting daily training notifications");
