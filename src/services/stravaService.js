@@ -247,9 +247,11 @@ export async function exchangeStravaCodeAndImportActivities(userId, code) {
   };
 }
 
+// disconnect strava in database
 export async function disconnectStrava(userId) {
   try {
-    await AuthProvider.deleteMany({ user: userId, provider: "STRAVA" }); // delete all strava authproviders
+    // delete strava from auth providres list of user
+    await AuthProvider.deleteMany({ user: userId, provider: "STRAVA" });
     return {
       success: true,
       message: "Strava disconnected",
