@@ -98,7 +98,8 @@ export const checkUserAchievements = async (userId) => {
     // Get user's training plan
     const trainingPlan = await TrainingPlan.findOne({ user: userId }).populate({
       path: "trainingSessions",
-      options: { sort: { date: -1 } }, // Sort by date descending to get most recent first
+      match: { completed: true },
+      options: { sort: { scheduledDate: -1 } }, // Sort by date descending to get most recent first
     });
 
     // Get user's achieved goals
