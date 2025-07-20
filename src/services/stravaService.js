@@ -127,32 +127,8 @@ export async function importStravaActivityFromWebhook(athleteId, activityId) {
     return;
   }
 
-  // Save the activity using the same logic as saveStravaActivity
-  const newActivity = {
-    type: mapStravaType(activity.data.type),
-    startTime: new Date(activity.data.start_date),
-    endTime:
-      new Date(activity.data.start_date_local).getTime() +
-      activity.data.elapsed_time * 1000,
-    distance: activity.data.distance,
-    duration: activity.data.elapsed_time,
-    totalElevationGain: activity.data.total_elevation_gain,
-    averageSpeed: activity.data.average_speed,
-    calories: activity.data.calories,
-    name: activity.data.name,
-    averageHeartRate: activity.data.average_heartrate,
-    stravaID: activity.data.id,
-    dataSource: Sources.STRAVA,
-    lastUpdate: new Date(),
-    route: activity.data.map?.summary_polyline || null,
-    user: authProvider.user,
-  };
-
-  try {
-    await Activity.create(newActivity);
-  } catch (err) {
-    console.error("Error saving activity:", err.message);
-  }
+  // Save the activity
+  await saveStravaActivity(activity.data, authProvider.user);
 }
 
 export async function exchangeStravaCodeAndImportActivities(userId, code) {
