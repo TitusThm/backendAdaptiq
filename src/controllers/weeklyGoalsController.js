@@ -1,21 +1,6 @@
 import weeklyGoalsService from '../services/weeklyGoalsService.js';
 
-/**
- * Controller for handling weekly goals HTTP endpoints
- * 
- * This controller manages weekly goals calculated from training sessions
- * and tracks progress based on completed sessions.
- */
-
-/**
- * Get user's weekly goals and progress based on training sessions
- * 
- * Endpoint: GET /api/weekly-goals
- * 
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Object} JSON response with weekly goals and progress data
- */
+//Get user's weekly goals and progress based on training sessions
 export const getUserWeeklyGoals = async (req, res) => {
   try {
     const userId = req.user.sub;
@@ -46,21 +31,7 @@ export const getUserWeeklyGoals = async (req, res) => {
   }
 };
 
-/**
- * Update training session completion status
- * 
- * Endpoint: PUT /api/weekly-goals/session/:sessionId
- * 
- * Request body format:
- * {
- *   "completed": true
- * }
- * 
- * @param {Object} req - Express request object
- * @param {Object} req.body - Request body containing completion status
- * @param {Object} res - Express response object
- * @returns {Object} JSON response with updated session
- */
+//Update training session completion status
 export const updateSessionCompletion = async (req, res) => {
   try {
     const userId = req.user.sub;

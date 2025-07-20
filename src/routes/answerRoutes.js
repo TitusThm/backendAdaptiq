@@ -14,4 +14,4 @@ router.get('/answers/check-completion', verifyToken, checkUserAnswers);
 // Submit answers for a training plan
 router.post('/answers', verifyToken, verifyPlanRestriction, submitAnswers);
 
-export default router; 
+export default router;

@@ -106,9 +106,6 @@ export const checkPremiumStatus = async (req, res, next) => {
  */
 export const verifyPlanRestriction = async (req, res, next) => {
   try {
-    console.log('=== Feature Access Verification Started ===');
-    console.log('User ID from token:', req.user.sub);
-
     // Get user with subscription data
     const user = await User.findById(req.user.sub).populate('subscription');
     
