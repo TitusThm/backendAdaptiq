@@ -6,6 +6,11 @@ dotenv.config();
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
+/**
+ * Handles incoming Stripe webhook events.
+ * Verifies signature and delegates to webhook service for processing.
+ */
+
 export const handleWebhook = async (req, res) => {
     console.log('Webhook received!');
     const sig = req.headers['stripe-signature'];
@@ -28,7 +33,6 @@ export const handleWebhook = async (req, res) => {
         await stripeWebhookService.processWebhookEvent(event);
     } catch (error) {
         console.error('Error processing webhook event:', error);
-        // Don't return error to Stripe - we don't want them to retry
     }
 
     // Send response

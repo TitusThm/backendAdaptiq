@@ -13,7 +13,6 @@ export const createCheckoutSession = async (req, res) => {
         res.json({ url: result.url });
     } catch (error) {
         console.error('Error creating checkout session:', error);
-        console.error("Full error object:", error); // fürs Debuggen wichtig
         res.status(500).json({ error: 'Failed to create checkout session' });
     }
 };
