@@ -1,6 +1,7 @@
 import { logger, schedules } from "@trigger.dev/sdk/v3";
 import { sendDailyTrainingNotifications } from "../services/notificationService.js";
 
+// cron job to send training email notificaitons
 export const sendTrainingReminders = schedules.task({
   id: "daily-training-notifications",
   // Run at 4 AM every day

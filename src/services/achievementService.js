@@ -3,12 +3,7 @@ import TrainingPlan from "../models/TrainingPlan.js";
 import Goal from "../models/Goal.js";
 import Activity from "../models/Activity.js";
 
-/**
- * Create new achievements for a user
- * @param {string} userId - The ID of the user earning the achievement
- * @param {string|string[]} types - Single achievement type or array of achievement types from AchievementTypes
- * @returns {Promise<Achievement|Achievement[]>} The created achievement(s)
- */
+// Create new achievements for a user
 export const createAchievement = async (userId, types) => {
   try {
     // Convert single type to array for consistent handling
@@ -69,11 +64,7 @@ export const createAchievement = async (userId, types) => {
   }
 };
 
-/**
- * Get all achievements for a specific user
- * @param {string} userId - The ID of the user
- * @returns {Promise<Achievement[]>} Array of achievements
- */
+// Get all achievements for a specific user
 export const getUserAchievements = async (userId) => {
   try {
     return await Achievement.find({ user: userId }).sort({ achievedAt: -1 });
@@ -82,10 +73,7 @@ export const getUserAchievements = async (userId) => {
   }
 };
 
-/**
- * Get all achievements in the system
- * @returns {Promise<Achievement[]>} Array of all achievements
- */
+// Get all achievements in the system
 export const getAllAchievements = async () => {
   try {
     return await Achievement.find()
@@ -96,11 +84,7 @@ export const getAllAchievements = async () => {
   }
 };
 
-/**
- * Check which achievements a user is eligible for
- * @param {string} userId - The ID of the user to check achievements for
- * @returns {Promise<string[]>} Array of achievement types the user is eligible for
- */
+// Check which achievements a user is eligible for
 export const checkUserAchievements = async (userId) => {
   try {
     console.log("checkUserAchievements");

@@ -46,8 +46,10 @@ export const handleStravaWebhook = async (req, res) => {
   }
 };
 
+// Controller to disconnect Strava
 export const disconnectStravaController = async (req, res) => {
   try {
+    // disconnect strava
     const response = await disconnectStrava(req.user.sub);
     res.json(response);
   } catch (err) {
