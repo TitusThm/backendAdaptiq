@@ -1,43 +1,20 @@
-import Notification from "../models/Notification.js";
+import {
+  getUserNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  deleteNotification as deleteNotificationService,
+  getUnreadNotificationCount
+} from "../services/inAppNotificationService.js";
 
-// Get user's notifications (with pagination and filtering)
+// Get user's notifications (with pagination)
 export const getNotifications = async (req, res) => {
   try {
     const userId = req.user.sub;
-    const { 
-      page = 1, 
-      limit = 20, 
-      unreadOnly = false 
-    } = req.query;
+    const { page = 1, limit = 20 } = req.query;
     
-    // Build query filter
-    const filter = { user: userId };
-    if (unreadOnly === 'true') {
-      filter.read = false;
-    }
+    const result = await getUserNotifications(userId, { page, limit });
     
-    // Get notifications with pagination
-    const notifications = await Notification.find(filter)
-      .sort({ createdAt: -1 }) // Most recent first
-      .limit(limit * 1)
-      .skip((page - 1) * limit)
-      .lean(); // Return plain objects for better performance
-    
-    // Get unread count
-    const unreadCount = await Notification.countDocuments({ 
-      user: userId, 
-      read: false 
-    });
-    
-    res.json({
-      notifications,
-      unreadCount,
-      pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
-        total: notifications.length
-      }
-    });
+    res.json(result);
   } catch (error) {
     console.error('Error fetching notifications:', error);
     res.status(500).json({ 
@@ -53,19 +30,16 @@ export const markAsRead = async (req, res) => {
     const { id } = req.params;
     const userId = req.user.sub;
     
-    const notification = await Notification.findOneAndUpdate(
-      { _id: id, user: userId }, // Ensure user owns the notification
-      { read: true },
-      { new: true }
-    );
-    
-    if (!notification) {
-      return res.status(404).json({ message: 'Notification not found' });
-    }
+    const notification = await markNotificationAsRead(id, userId);
     
     res.json({ message: 'Notification marked as read', notification });
   } catch (error) {
     console.error('Error marking notification as read:', error);
+    
+    if (error.message.includes('not found')) {
+      return res.status(404).json({ message: 'Notification not found' });
+    }
+    
     res.status(500).json({ 
       message: 'Failed to mark notification as read',
       error: error.message 
@@ -78,10 +52,7 @@ export const markAllAsRead = async (req, res) => {
   try {
     const userId = req.user.sub;
     
-    const result = await Notification.updateMany(
-      { user: userId, read: false },
-      { read: true }
-    );
+    const result = await markAllNotificationsAsRead(userId);
     
     res.json({ 
       message: 'All notifications marked as read',
@@ -102,18 +73,16 @@ export const deleteNotification = async (req, res) => {
     const { id } = req.params;
     const userId = req.user.sub;
     
-    const notification = await Notification.findOneAndDelete({
-      _id: id,
-      user: userId // Ensure user owns the notification
-    });
-    
-    if (!notification) {
-      return res.status(404).json({ message: 'Notification not found' });
-    }
+    await deleteNotificationService(id, userId);
     
     res.json({ message: 'Notification deleted successfully' });
   } catch (error) {
     console.error('Error deleting notification:', error);
+    
+    if (error.message.includes('not found')) {
+      return res.status(404).json({ message: 'Notification not found' });
+    }
+    
     res.status(500).json({ 
       message: 'Failed to delete notification',
       error: error.message 
@@ -126,10 +95,7 @@ export const getUnreadCount = async (req, res) => {
   try {
     const userId = req.user.sub;
     
-    const unreadCount = await Notification.countDocuments({ 
-      user: userId, 
-      read: false 
-    });
+    const unreadCount = await getUnreadNotificationCount(userId);
     
     res.json({ unreadCount });
   } catch (error) {

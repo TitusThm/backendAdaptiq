@@ -13,8 +13,8 @@ const router = express.Router();
 // All notification routes require authentication
 router.use(verifyToken);
 
-// GET /api/notifications - Get user's notifications (with optional filters)
-// Query params: page, limit, unreadOnly
+// GET /api/notifications - Get user's notifications (with pagination)
+// Query params: page, limit
 router.get('/', getNotifications);
 
 // GET /api/notifications/unread-count - Get unread count only (for header badge)
