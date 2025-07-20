@@ -117,6 +117,17 @@ userSchema.methods.toJSON = function () {
   return obj;
 };
 
+// Static method to check if a user has completed the questionnaire
+userSchema.statics.hasCompletedQuestionnaire = async function(userId) {
+  try {
+    const user = await this.findById(userId);
+    return user ? user.hasCompletedQuestionnaire : false;
+  } catch (error) {
+    console.error('Error checking questionnaire completion:', error);
+    return false;
+  }
+};
+
 // Export both the model and enum for use in other parts of the application
 export const ExperienceLevels = ExperienceLevel;
 export default mongoose.model("User", userSchema);
