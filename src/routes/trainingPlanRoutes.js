@@ -8,11 +8,19 @@ const router = express.Router();
 // Protected routes - require authentication
 router.use(verifyToken);
 
-// Base path is already /api/training-plans from app.js/index.js
+//Get the training plan for the user
 router.get('/', getTrainingPlans);
+
+//Export the training plan to an ICS file
 router.get('/export-ics', verifyPremium, exportTrainingPlanICS)
+
+//Generate a training plan for the user
 router.post('/generate', verifyPlanRestriction, generateTrainingPlan);
+
+//Get the next training session for the user
 router.get('/next-session', getNextTrainingSession);
+
+//Update the training plan for the user
 router.put('/', updateTrainingPlan);
 
 export default router; 

@@ -20,20 +20,20 @@ const trainingPlanSchema = new Schema({
         default: 0,
         min: 0
     },
-    //Link to the user who owns the plan (required and unique)
+    //Link to the user who owns the plan
     user: {
         type: Schema.Types.ObjectId,
         ref: 'User',
         required: true,
-        unique: true // Each user can only have one training plan
+        unique: true
     },
-    //Sessions that are part of the plan (at least one required)
+    //Sessions that are part of the plan
     trainingSessions: {
         type: [{
             type: Schema.Types.ObjectId,
             ref: 'TrainingSession'
         }],
-        default: [] // Initialize as empty array
+        default: []
     },
     //Target goal for the plan
     goal: {
