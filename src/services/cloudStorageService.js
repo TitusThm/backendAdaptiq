@@ -2,7 +2,7 @@ import { Storage } from "@google-cloud/storage";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
 
-// ---- Google Cloud Storage Initialization ----
+// Google Cloud Storage Initialization
 let storage = null;
 
 try {
@@ -29,7 +29,7 @@ const bucket = storage?.bucket(bucketName || "");
 console.log("Google Cloud Storage initialized:", !!storage);
 console.log("Bucket configured:", !!bucket && !!bucketName);
 
-// ---- Upload Profile Picture ----
+// Upload Profile Picture
 export const uploadProfilePicture = async (file, userId) => {
   if (!storage || !bucket || !bucketName) {
     throw {
@@ -79,7 +79,7 @@ export const uploadProfilePicture = async (file, userId) => {
   });
 };
 
-// ---- Delete Profile Picture ----
+// Delete Profile Picture
 export const deleteProfilePicture = async (fileName) => {
   if (!storage || !bucket) {
     console.warn("Google Cloud Storage not configured for deletion");

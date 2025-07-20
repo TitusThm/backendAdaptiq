@@ -21,7 +21,7 @@ export const getTrainingPlans = async (req, res) => {
       userId
     );
 
-    //No training plan found, create a default plan
+    //No training plan found, return an empty array
     if (!trainingPlan) {
       console.log("No training plan found, creating default plan");
       return res.json([]);
@@ -43,8 +43,10 @@ export const exportTrainingPlanICS = async (req, res) => {
       return res.status(401).json({ error: "User not authenticated" });
     }
 
+    //Call the training plan service to export the training plan as an ICS file
     const icsData = await trainingPlanService.exportTrainingPlanICSForUser(userId);
-    
+
+    //Set the headers for the response
     res.setHeader("Content-Type", "text/calendar");
     res.setHeader(
       "Content-Disposition",
@@ -66,7 +68,7 @@ export const exportTrainingPlanICS = async (req, res) => {
   }
 };
 
-// Get the next scheduled (not completed) training session for the current user
+// Get the next scheduled training session for the current user
 export const getNextTrainingSession = async (req, res) => {
   try {
     const userId = req.user.sub;
@@ -74,6 +76,7 @@ export const getNextTrainingSession = async (req, res) => {
       return res.status(401).json({ error: "User not authenticated" });
     }
     
+    //Call the training plan service to get the next training session for the user
     const nextSession = await trainingPlanService.getNextTrainingSessionForUser(userId);
     res.json(nextSession);
   } catch (error) {
@@ -99,6 +102,8 @@ export const updateTrainingPlan = async (req, res) => {
       return res.status(401).json({ error: 'User not authenticated' });
     }
     const updates = req.body;
+
+    //Call the training plan service to update the training plan for the user
     const updatedPlan = await trainingPlanService.updateTrainingPlan(userId, updates);
     res.json({ success: true, trainingPlan: updatedPlan });
   } catch (error) {
@@ -124,7 +129,7 @@ export const generateTrainingPlan = async (req, res) => {
 
     console.log("Controller: Generating training plan");
 
-    // Service: Generate training plan with AI
+    // Service: Generate training plan
     const populatedPlan = await trainingPlanService.generateTrainingPlanWithAI(
       req.body,
       userId

@@ -32,6 +32,7 @@ export const verifyToken = (req, res, next) => {
     }
 
     try {
+      // decode token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
       if (!decoded || !decoded.sub) {

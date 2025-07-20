@@ -7,13 +7,10 @@ import {
 import { AchievementTypes } from "../models/Achievement.js";
 import Notification from "../models/Notification.js";
 
-/**
- * Get all achievements for the authenticated user
- * @route GET /api/achievements/me
- */
+// Get all achievements for the authenticated user
 export const getAchievementController = async (req, res) => {
   try {
-    const userId = req.user.sub; // Assuming user is attached by auth middleware
+    const userId = req.user.sub;
     const achievements = await getUserAchievements(userId);
 
     res.status(200).json({
@@ -28,10 +25,7 @@ export const getAchievementController = async (req, res) => {
   }
 };
 
-/**
- * Get all achievements in the system
- * @route GET /api/achievements
- */
+// Get all achievements in the system
 export const getAllAchievementsController = async (req, res) => {
   try {
     const achievements = await getAllAchievements();
@@ -48,10 +42,7 @@ export const getAllAchievementsController = async (req, res) => {
   }
 };
 
-/**
- * Get available achievement types
- * @route GET /api/achievements/types
- */
+// Get available achievement types
 export const getAchievementTypesController = async (req, res) => {
   try {
     res.status(200).json({
@@ -66,15 +57,13 @@ export const getAchievementTypesController = async (req, res) => {
   }
 };
 
-/**
- * Check and create eligible achievements for the authenticated user
- * @route GET /api/achievements/check-eligible
- */
+// Check and create eligible achievements for the authenticated user
 export const checkEligibleAchievementController = async (req, res) => {
   try {
     console.log("checkEligibleAchievementController");
-    const userId = req.user.sub; // Assuming user is attached by auth middleware
+    const userId = req.user.sub;
     console.log("userId", req.user.sub);
+
     // Get eligible achievement types
     const eligibleTypes = await checkUserAchievements(userId);
 
