@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { createUser } from "./userService.js";
 import nodemailer from "nodemailer";
 
+// register user w password in the db
 export const registerUserWithPassword = async ({
   email,
   password,
@@ -33,7 +34,7 @@ export const registerUserWithPassword = async ({
     });
     console.log("newUser", newUser);
 
-    // 7. Create token
+    // 4. Create token
     const token = jwt.sign(
       {
         sub: newUser._id,
@@ -60,6 +61,7 @@ export const registerUserWithPassword = async ({
   }
 };
 
+// login user with password
 export const loginUserWithPassword = async ({ email, password }) => {
   try {
     // 1. Check if user exists
@@ -109,6 +111,7 @@ export const loginUserWithPassword = async ({ email, password }) => {
   }
 };
 
+// forgot password handler sending email
 export const forgotPassword = async ({ email }) => {
   try {
     // 1. Find user
@@ -180,6 +183,7 @@ export const forgotPassword = async ({ email }) => {
   }
 };
 
+// reset password and store new one
 export const resetPassword = async ({ newPassword, email }) => {
   try {
     // 1. Find user by email
@@ -211,6 +215,7 @@ export const resetPassword = async ({ newPassword, email }) => {
   }
 };
 
+// change password
 export const changePassword = async ({ email, newPassword }) => {
   try {
     console.log("Attempting to change password for email:", email);
