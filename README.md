@@ -126,3 +126,26 @@ Once you're added, you can log in via the CLI and access the shared test data.
 
 
 ## Strava Webhook 
+
+Strava permits only one active push subscription per application. Because a free ngrok http 3000 tunnel gives a new random URL each time, you must recreate (or delete + recreate) the subscription whenever the tunnel URL changes unless you use a fixed domain.
+
+1. Start ngrok: run ngrok http 3000 and copy the HTTPS forwarding URL (e.g. https://e132a8dcf484.ngrok.io).
+
+2. Check existing subscription:
+GET https://www.strava.com/api/v3/push_subscriptions?client_id=STRAVA_CLIENT_ID&client_secret=STRAVA_CLIENT_SECRET
+If the returned JSON array is not empty, note the "id".
+
+3. (If needed) delete existing subscription:
+DELETE https://www.strava.com/api/v3/push_subscriptions/ID?client_id=STRAVA_CLIENT_ID&client_secret=STRAVA_CLIENT_SECRET
+
+4. Create new subscription. Let CALLBACK_URL = <ngrok_url>/strava/webhook.
+POST https://www.strava.com/api/v3/push_subscriptions
+Form/body fields:
+
+client_id=STRAVA_CLIENT_ID
+
+client_secret=STRAVA_CLIENT_SECRET
+
+callback_url=CALLBACK_URL
+
+verify_token=SRAVA_WEBHOOK_VERIFY (use exactly the token from the .env file)
