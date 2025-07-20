@@ -132,20 +132,20 @@ Strava permits only one active push subscription per application. Because a free
 1. Start ngrok: run ngrok http 3000 and copy the HTTPS forwarding URL (e.g. https://e132a8dcf484.ngrok.io).
 
 2. Check existing subscription:
-GET https://www.strava.com/api/v3/push_subscriptions?client_id=STRAVA_CLIENT_ID&client_secret=STRAVA_CLIENT_SECRET
+GET https://www.strava.com/api/v3/push_subscriptions?client_id=121356&client_secret=42e94d1d42ae2715ecdc26372024e121096d3f0b
+
 If the returned JSON array is not empty, note the "id".
 
+
+
 3. (If needed) delete existing subscription:
-DELETE https://www.strava.com/api/v3/push_subscriptions/ID?client_id=STRAVA_CLIENT_ID&client_secret=STRAVA_CLIENT_SECRET
+Schema:
+Current [Webhook_id] = 293578
+DELETE https://www.strava.com/api/v3/push_subscriptions/[Webhook_id]?client_id=121356&client_secret=42e94d1d42ae2715ecdc26372024e121096d3f0b
+
 
 4. Create new subscription. Let CALLBACK_URL = <ngrok_url>/strava/webhook.
-POST https://www.strava.com/api/v3/push_subscriptions
-Form/body fields:
 
-client_id=STRAVA_CLIENT_ID
+Your ngrok url: [ngrok_url]
 
-client_secret=STRAVA_CLIENT_SECRET
-
-callback_url=CALLBACK_URL
-
-verify_token=SRAVA_WEBHOOK_VERIFY (use exactly the token from the .env file)
+POST https://www.strava.com/api/v3/push_subscriptions?client_id=121356&client_secret=42e94d1d42ae2715ecdc26372024e121096d3f0b&callback_url=[ngrok_url]/strava/webhook&verify_token=098242903874ahdw832
