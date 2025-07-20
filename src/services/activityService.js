@@ -2,6 +2,7 @@ import Activity, { Sources } from "../models/Activity.js";
 import { matchActivityWithSession } from "./activityMatchingService.js";
 import Notification from "../models/Notification.js";
 
+// Creates a new activity and tries to auto-match it with a training session
 export const createActivity = async ({
   type,
   startTime,
@@ -19,12 +20,7 @@ export const createActivity = async ({
   trainingSession = null,
 }) => {
   try {
-    console.log(
-      "Creating activity:",
-      type,
-      name,
-      `(${(distance / 1000).toFixed(1)}km, ${Math.round(duration / 60)}min)`
-    );
+    console.log(`Creating ${type} activity: ${name}`);
 
     const activity = new Activity({
       type,
@@ -45,30 +41,25 @@ export const createActivity = async ({
     });
 
     const savedActivity = await activity.save();
-    console.log("Activity created successfully");
 
-    // Auto-match with training sessions (best-effort, won't fail activity creation)
+    // Auto-match with training sessions (if possible)
     let autoMatchResult = null;
     try {
       const matchResult = await matchActivityWithSession(savedActivity, user);
       if (matchResult?.matched) {
         // Create persistent notification in database
         await Notification.createAutoMatchNotification(user, matchResult);
-        autoMatchResult = matchResult; // Store for return
+        autoMatchResult = matchResult;
       }
     } catch (matchError) {
-      console.error("Auto-match error:", matchError.message);
-      // Don't fail activity creation if matching fails
+      console.error("Auto-match failed:", matchError.message);
     }
 
     return { activity: savedActivity, autoMatchResult };
   } catch (err) {
-    console.error("Error details in service:", err);
+    console.error("Activity creation failed:", err.message);
     if (err.name === "ValidationError") {
       console.error("Validation errors:", err.errors);
-      Object.keys(err.errors).forEach((key) => {
-        console.error(`${key}:`, err.errors[key].message);
-      });
     }
     throw {
       message: err.message || "Failed to create activity",
@@ -78,6 +69,7 @@ export const createActivity = async ({
   }
 };
 
+// Gets all activities for a user, sorted by start time (newest first)
 export const getUserActivities = async (userId) => {
   try {
     const activities = await Activity.find({ user: userId }).sort({
@@ -92,9 +84,9 @@ export const getUserActivities = async (userId) => {
   }
 };
 
+// Deletes an activity if it belongs to the user
 export const deleteActivity = async (activityId, userId) => {
   try {
-    // Find activity and ensure it belongs to the user
     const activity = await Activity.findOne({ _id: activityId, user: userId });
 
     if (!activity) {
@@ -106,11 +98,11 @@ export const deleteActivity = async (activityId, userId) => {
 
     // Delete the activity
     await Activity.findByIdAndDelete(activityId);
-    console.log("Activity deleted:", activity.name);
+    console.log(`Deleted activity: ${activity.name}`);
 
     return { success: true, message: "Activity deleted successfully" };
   } catch (err) {
-    console.error("Delete error:", err.message);
+    console.error("Delete failed:", err.message);
     throw {
       message: err.message || "Failed to delete activity",
       code: err.code || "ACTIVITY_DELETE_ERROR",
@@ -118,9 +110,9 @@ export const deleteActivity = async (activityId, userId) => {
   }
 };
 
+// Updates a manually created activity if it belongs to the user
 export const updateActivity = async (activityId, userId, updateData) => {
   try {
-    // Find activity and ensure it belongs to the user
     const activity = await Activity.findOne({ _id: activityId, user: userId });
 
     if (!activity) {
@@ -152,11 +144,11 @@ export const updateActivity = async (activityId, userId, updateData) => {
       { $set: formattedUpdateData },
       { new: true, runValidators: true }
     );
-    console.log("Activity updated:", activity.name);
+    console.log(`Updated activity: ${activity.name}`);
 
     return updatedActivity;
   } catch (err) {
-    console.error("Update error:", err.message);
+    console.error("Update failed:", err.message);
     throw {
       message: err.message || "Failed to update activity",
       code: err.code || "ACTIVITY_UPDATE_ERROR",
@@ -164,6 +156,7 @@ export const updateActivity = async (activityId, userId, updateData) => {
   }
 };
 
+// Gets recent activities formatted for AI analysis (OpenAI)
 export const getRecentActivitiesForAI = async (userId, limit = 25) => {
   try {
     const activities = await Activity.find({ user: userId })
@@ -177,7 +170,7 @@ export const getRecentActivitiesForAI = async (userId, limit = 25) => {
       return "No previous training activities found.";
     }
 
-    // Format activities for the AI prompt
+    // Format activities for AI analysis
     const formattedActivities = activities.map((activity) => {
       const distanceKm = (activity.distance / 1000).toFixed(2);
       const durationMin = Math.round(activity.duration / 60);
@@ -197,7 +190,7 @@ export const getRecentActivitiesForAI = async (userId, limit = 25) => {
       activities.length
     } sessions):\n${formattedActivities.join("\n")}`;
   } catch (error) {
-    console.error("Error fetching recent activities for AI:", error);
+    console.error("Failed to fetch activities for AI:", error.message);
     return "Unable to retrieve previous training activities.";
   }
 };

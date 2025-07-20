@@ -28,14 +28,8 @@ export async function createStripeCheckoutSession(userId) {
         },
     });
 
-    // more detailed logging
-    console.log('Created Checkout Session with full details:');
-    console.log(JSON.stringify({
-        sessionId: session.id,
-        metadata: session.metadata,
-        userId: userId,
-        fullSession: session
-    }, null, 2));
+    // Log essential checkout session details
+    console.log(`Created Stripe checkout session [${session.id}] for user [${userId}]`);
 
     return { url: session.url };
 }
