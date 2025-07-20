@@ -17,20 +17,12 @@ import TrainingSession from "../models/TrainingSession.js";
  */
 export async function matchActivityWithSession(activity, userId) {
   try {
-    console.log(
-      "Auto-match attempt:",
-      activity.type,
-      "on",
-      activity.startTime.toISOString().split("T")[0]
-    );
-
     // Get user's training plan with sessions
     const trainingPlan = await TrainingPlan.findOne({ user: userId }).populate(
       "trainingSessions"
     );
 
     if (!trainingPlan || !trainingPlan.trainingSessions?.length) {
-      console.log("No training plan or sessions found for user");
       return null;
     }
 
@@ -82,8 +74,7 @@ export async function matchActivityWithSession(activity, userId) {
           .sort({ scheduledDate: -1 })
           .limit(1);
 
-        console.log("allUserSessions", allUserSessions);
-        // Check if this session was the last one and if all sessions are now completed
+        // If current session is the last one chronologically, mark plan complete
         const isLastSession =
           allUserSessions[0]?._id.toString() === session._id.toString();
 
@@ -160,25 +151,6 @@ function checkSessionMatch(activity, session) {
   // Check pace criteria (only lower bound - allow any faster pace)
   const maxAcceptablePace = plannedPace * (1 + paceTolerancePercent);
   const paceMatch = actualPace <= maxAcceptablePace;
-
-  // Log failures for debugging
-  if (!distanceMatch || !paceMatch) {
-    const failures = [];
-    if (!distanceMatch)
-      failures.push(
-        `distance ${activityDistanceKm.toFixed(
-          2
-        )}km < ${minRequiredDistance.toFixed(2)}km`
-      );
-    if (!paceMatch)
-      failures.push(
-        `pace ${actualPace.toFixed(2)}min/km > ${maxAcceptablePace.toFixed(
-          2
-        )}min/km (too slow)`
-      );
-
-    console.log("Match criteria not met:", failures.join(", "));
-  }
 
   return {
     matches: distanceMatch && paceMatch,

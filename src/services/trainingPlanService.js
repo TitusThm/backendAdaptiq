@@ -112,7 +112,7 @@ export async function generateTrainingPlanWithAI(body, userId) {
   const response = await openai.responses.create({
     prompt: {
       id: "pmpt_6865250f55bc8196841d2c4c14ab562a025a5e49e862b4f6",
-      version: "18",
+      version: "20",
       variables: promptVariables,
     },
   });
