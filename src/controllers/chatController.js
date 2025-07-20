@@ -1,9 +1,5 @@
 import * as chatService from '../services/chatService.js';
 
-// Log API key status on startup
-const apiKeyStatus = chatService.getApiKeyStatus();
-console.log('OpenAI API Key status:', apiKeyStatus.present ? 'Present' : 'Missing');
-
 export const generateChatResponse = async (req, res) => {
   try {
     const { message } = req.body;
@@ -12,6 +8,7 @@ export const generateChatResponse = async (req, res) => {
       return res.status(400).json({ error: 'Message is required' });
     }
 
+    //Call the chat service to generate a response
     const response = await chatService.generateChatResponse(message);
     res.json({ response });
   } catch (error) {

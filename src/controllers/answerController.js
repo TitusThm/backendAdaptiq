@@ -1,20 +1,17 @@
 import answerService from '../services/answerService.js';
 import User from '../models/User.js';
 
-/**
- * Get all answers for the current user
- * 
- * Endpoint: GET /api/answers/user
- * 
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Object} JSON response with user's answers
- */
+
+//Get all answers for the current user
+//Endpoint: GET /api/answers/user
 export async function getUserAnswers(req, res) {
   try {
     const userId = req.user.sub;
+
+    //Call the answer service to get the user's answers
     const answers = await answerService.getUserAnswers(userId);
 
+    //Return the answers
     res.status(200).json({
       success: true,
       data: answers,
@@ -28,20 +25,17 @@ export async function getUserAnswers(req, res) {
   }
 }
 
-/**
- * Check if a user has completed the questionnaire
- * 
- * Endpoint: GET /api/answers/check-completion
- * 
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Object} JSON response indicating if user has answers
- */
+
+//Check if a user has completed the questionnaire
+//Endpoint: GET /api/answers/check-completion
 export async function checkUserAnswers(req, res) {
   try {
     const userId = req.user.sub;
+
+    //Call the answer service to check if the user has answers
     const hasAnswers = await answerService.hasUserAnswers(userId);
 
+    //Return the result
     res.status(200).json({
       success: true,
       hasAnswers,
@@ -55,16 +49,8 @@ export async function checkUserAnswers(req, res) {
   }
 }
 
-/**
- * Submit multiple answers for a questionnaire
- * 
- * Endpoint: POST /api/answers
- * 
- * @param {Object} req - Express request object
- * @param {Object} req.body - Request body containing answers array
- * @param {Object} res - Express response object
- * @returns {Object} JSON response with created answers or error message
- */
+//Submit multiple answers for a questionnaire
+//Endpoint: POST /api/answers
 export async function submitAnswers(req, res) {
   try {
     const { answers } = req.body;

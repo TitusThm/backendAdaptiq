@@ -28,10 +28,14 @@ export async function exportTrainingPlanICSForUser(userId) {
   });
   if (!trainingPlan) throw new Error("No training plan found");
   const now = new Date();
+
+  //Filter the training sessions to only include the ones that are relevant to the user
   const relevantSessions = trainingPlan.trainingSessions.filter((session) => {
     const sessionDate = new Date(session.scheduledDate);
     return sessionDate >= now;
   });
+
+  //Create a new calendar
   const calendar = ical({ name: "My Training Plan" });
   relevantSessions.forEach((session) => {
     const start = new Date(session.scheduledDate);
@@ -104,6 +108,7 @@ export async function generateTrainingPlanWithAI(body, userId) {
     activities,
   };
 
+  //Call the OpenAI API to generate a training plan
   const response = await openai.responses.create({
     prompt: {
       id: "pmpt_6865250f55bc8196841d2c4c14ab562a025a5e49e862b4f6",
@@ -114,6 +119,7 @@ export async function generateTrainingPlanWithAI(body, userId) {
 
   console.log("OpenAI response received");
 
+  //Parse the response from the OpenAI API
   let planJson =
     response.output_text ||
     (response.output && response.output.text) ||
@@ -121,6 +127,8 @@ export async function generateTrainingPlanWithAI(body, userId) {
     response;
   if (typeof planJson !== "string") planJson = JSON.stringify(planJson);
   const planData = JSON.parse(planJson);
+
+  //Import the training plan for the user
   const populatedPlan = await importTrainingPlanForUser(userId, planData);
 
   console.log("Training plan imported successfully");
@@ -131,7 +139,10 @@ export async function generateTrainingPlanWithAI(body, userId) {
 export async function importTrainingPlanForUser(userId, data) {
   const user = await User.findById(userId);
   if (!user) throw new Error("User not found");
+
+  //Check if the user has an existing training plan
   const existingPlan = await TrainingPlan.findOne({ user: userId });
+
   // Delete existing training plan if it exists
   if (existingPlan) {
     await TrainingSession.deleteMany({ trainingPlan: existingPlan._id });
@@ -139,6 +150,7 @@ export async function importTrainingPlanForUser(userId, data) {
     await TrainingPlan.findByIdAndDelete(existingPlan._id);
   }
 
+  //Check if the training plan data is valid
   if (!data || !data.trainingPlan)
     throw new Error("Missing or invalid training plan data");
 
@@ -212,6 +224,7 @@ export async function importTrainingPlanForUser(userId, data) {
     answers: linkedAnswers.map(answer => answer._id) 
   });
   
+  //Populate the training plan with the new sessions, goal, and answers
   const populatedPlan = await TrainingPlan.findById(trainingPlan._id)
     .populate("trainingSessions")
     .populate("goal")
