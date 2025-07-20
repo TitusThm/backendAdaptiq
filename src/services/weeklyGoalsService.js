@@ -2,18 +2,8 @@ import User from '../models/User.js';
 import TrainingPlan from '../models/TrainingPlan.js';
 import TrainingSession from '../models/TrainingSession.js';
 
-/**
- * Service for managing user weekly goals based on training sessions
- * 
- * This service calculates weekly goals from scheduled training sessions
- * and tracks progress based on completed sessions.
- */
 class WeeklyGoalsService {
-  /**
-   * Get start and end of current week (Monday to Sunday)
-   * 
-   * @returns {Object} - Object with start and end dates
-   */
+  //Get start and end of current week
   getWeekRange() {
     const now = new Date();
     const day = now.getDay();
@@ -27,13 +17,7 @@ class WeeklyGoalsService {
     return { start: monday, end: sunday };
   }
 
-  /**
-   * Get user's weekly goals and progress based on training sessions
-   * 
-   * @param {string} userId - The user's ID
-   * @returns {Promise<Object>} - Weekly goals and progress data
-   * @throws {Error} If user not found or database error
-   */
+  //Get user's weekly goals and progress based on training sessions
   async getUserWeeklyGoals(userId) {
     try {
       const user = await User.findById(userId);
@@ -88,7 +72,7 @@ class WeeklyGoalsService {
 
       weekSessions.forEach(session => {
         if (goals.hasOwnProperty(session.type)) {
-          // Add to goals (planned distance)
+          // Add to goals
           goals[session.type] += session.distance || 0;
           
           // Add to completed if session is marked as completed
@@ -117,73 +101,6 @@ class WeeklyGoalsService {
       throw {
         message: error.message || "Failed to fetch weekly goals",
         code: error.code || "WEEKLY_GOALS_FETCH_ERROR"
-      };
-    }
-  }
-
-  /**
-   * Update training session completion status
-   * 
-   * @param {string} userId - The user's ID
-   * @param {string} sessionId - The training session ID
-   * @param {boolean} completed - Completion status
-   * @returns {Promise<Object>} - Updated session with potential plan completion info
-   * @throws {Error} If session not found or unauthorized
-   */
-  async updateSessionCompletion(userId, sessionId, completed) {
-    try {
-      // Find the training plan for this user
-      const trainingPlan = await TrainingPlan.findOne({ user: userId }).populate('trainingSessions');
-      
-      if (!trainingPlan) {
-        throw {
-          message: "Training plan not found",
-          code: "TRAINING_PLAN_NOT_FOUND"
-        };
-      }
-
-      // Find and update the session
-      const session = await TrainingSession.findOne({
-        _id: sessionId,
-        trainingPlan: trainingPlan._id
-      });
-
-      if (!session) {
-        throw {
-          message: "Training session not found or unauthorized",
-          code: "SESSION_NOT_FOUND"
-        };
-      }
-
-      session.completed = completed;
-      await session.save();
-
-      // If session was marked as completed, check if this is the last session in the plan
-      if (completed === true && !trainingPlan.completed) {
-        // Find the session with the latest scheduled date (the last session)
-        const lastSession = trainingPlan.trainingSessions.reduce((latest, current) => {
-          return new Date(current.scheduledDate) > new Date(latest.scheduledDate) ? current : latest;
-        });
-
-        // If the session being completed is the last session, mark the training plan as completed
-        if (lastSession._id.toString() === sessionId) {
-          await TrainingPlan.findByIdAndUpdate(trainingPlan._id, { completed: true });
-          console.log(`Training plan ${trainingPlan._id} marked as completed for user ${userId} - last session completed`);
-          
-          // Return session with plan completion flag
-          return {
-            ...session.toObject(),
-            trainingPlanCompleted: true
-          };
-        }
-      }
-
-      return session;
-
-    } catch (error) {
-      throw {
-        message: error.message || "Failed to update session completion",
-        code: error.code || "SESSION_UPDATE_ERROR"
       };
     }
   }
