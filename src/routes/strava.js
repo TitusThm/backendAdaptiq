@@ -20,15 +20,15 @@ router.get("/test", (req, res) => {
   res.json({ message: "Strava router is working" });
 });
 
-const VERIFY_TOKEN = "098242903874ahdw832";
+const VERIFY_TOKEN = process.env.SRAVA_WEBHOOK_VERIFY;
 
+// Strava webhook verification endpoint (GET)
+// Strava calls this when you register a webhook to verify your server.
+// Responds with the challenge if the verify token matches.
 router.get("/webhook", (req, res) => {
-  console.log("webhook pinged");
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
   const challenge = req.query["hub.challenge"];
-  console.log(mode);
-  console.log(challenge);
   if (mode === "subscribe" && token === VERIFY_TOKEN) {
     res.status(200).json({ "hub.challenge": challenge });
   } else {
@@ -36,6 +36,9 @@ router.get("/webhook", (req, res) => {
   }
 });
 
+// Strava webhook event receiver (POST)
+// Strava sends activity events here. Always responds 200 immediately.
+// Actual processing is handled asynchronously in the controller.
 router.post("/webhook", handleStravaWebhook);
 
 // Protected endpoint for exchanging Strava code for activities
