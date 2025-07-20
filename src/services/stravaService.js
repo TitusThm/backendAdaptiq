@@ -7,6 +7,11 @@ import stravaConfig from "../config/strava.js";
 import { matchActivityWithSession } from "./activityMatchingService.js";
 import User from "../models/User.js";
 
+/**
+ * Saves a Strava activity to the database if it doesn't already exist for the user.
+ * @param {object} act - Strava activity object
+ * @param {string} userId -  user ID from database matching JWTtoken
+ */
 export async function saveStravaActivity(act, userId) {
   // check if activity already exists in database
   // const existing = await Activity.findOne({ stravaID: act.id, user: userId})
@@ -56,14 +61,23 @@ export async function checkActivityExists(stravaID, userId) {
   return await Activity.findOne({ stravaID, user: userId });
 }
 
+/**
+ * Imports a single Strava activity for a given athlete, triggered by a webhook event.
+ * - Refreshes the access token if expired
+ * - Fetches the activity from Strava
+ * - Checks for duplicates
+ * - Saves the activity if new
+ * @param {string} athleteId - Strava athlete ID
+ * @param {string} activityId - Strava activity ID
+ */
 export async function importStravaActivityFromWebhook(athleteId, activityId) {
-  // Find the AuthProvider for this athlete
+  // Find the AuthProvider for this athlete (STRAVA)
   const authProvider = await AuthProvider.findOne({
     provider_id: athleteId,
     provider: "STRAVA",
   });
   if (!authProvider) {
-    console.log("No auth provider found");
+
     return;
   }
 
@@ -72,6 +86,7 @@ export async function importStravaActivityFromWebhook(athleteId, activityId) {
   let activity;
 
   try {
+    // If the access token is expired, refresh it using the refresh token
     if (accessTokenExpired) {
       const refreshToken = authProvider.refreshToken;
       let response;
@@ -118,7 +133,7 @@ export async function importStravaActivityFromWebhook(athleteId, activityId) {
     return;
   }
 
-  // Check if activity already exists for this user
+  // Check if activity already exists for this user to prevent duplicates
   const existing = await checkActivityExists(
     activity.data.id,
     authProvider.user
