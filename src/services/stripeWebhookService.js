@@ -3,8 +3,8 @@ import Subscription, { SubscriptionType } from "../models/Subscription.js";
 import StripePaymentDetails from "../models/StripePaymentDetails.js";
 
 /**
- * Process Stripe webhook events
- * @param {object} event - The Stripe webhook event
+ * Handles incoming Stripe webhook events for subscription management
+ * Events: checkout completion, subscription deletion/updates
  */
 export async function processWebhookEvent(event) {
     switch (event.type) {
@@ -26,25 +26,15 @@ export async function processWebhookEvent(event) {
 }
 
 /**
- * Process completed checkout session
- * @param {object} session - The Stripe checkout session object
+ * Handles successful checkout completion by:
+ * 1. Creating/updating user's Stripe payment details
+ * 2. Activating premium subscription
+ * Note: Requires userId in session.metadata
  */
 async function processCheckoutSessionCompleted(session) {
-    // Enhanced logging
-    console.log('Raw webhook event data:');
-    console.log(JSON.stringify(session, null, 2));
-    
-    console.log('Checkout Session Completed:');
-    console.log('- Session ID:', session.id);
-    console.log('- Customer Email:', session.customer_email);
-    console.log('- Customer:', session.customer);
-    console.log('- Subscription:', session.subscription);
-    console.log('- Payment Status:', session.payment_status);
-    console.log('- Raw Metadata:', JSON.stringify(session.metadata));
+    console.log(`Processing checkout session ${session.id}`);
     
     if (session.metadata?.userId) {
-        console.log('User ID from metadata:', session.metadata.userId);
-        
         try {
             // Find the user
             const user = await User.findById(session.metadata.userId);
@@ -91,14 +81,12 @@ async function processCheckoutSessionCompleted(session) {
 }
 
 /**
- * Process deleted subscription
- * @param {object} deletedSubscription - The Stripe subscription object
+ * Handles subscription cancellation/expiration
+ * - For cancellation: Schedules downgrade at period end
+ * - For expiration: Immediately downgrades to free tier
  */
 async function processSubscriptionDeleted(deletedSubscription) {
-    console.log('Subscription Deleted:');
-    console.log('- Subscription ID:', deletedSubscription.id);
-    console.log('- Customer:', deletedSubscription.customer);
-    console.log('- Current Period End:', new Date(deletedSubscription.current_period_end * 1000));
+    console.log(`Processing subscription deletion: ${deletedSubscription.id}`);
     
     try {
         // Find the user by Stripe customer ID
@@ -140,19 +128,12 @@ async function processSubscriptionDeleted(deletedSubscription) {
 }
 
 /**
- * Process updated subscription
- * @param {object} updatedSubscription - The Stripe subscription object
- * @param {object} previousAttributes - The previous attributes that changed
+ * Handles subscription updates like renewals and scheduled cancellations
+ * - For renewals: Removes endDate and updates payment details
+ * - For cancellations: Sets endDate to cancel_at timestamp
  */
 async function processSubscriptionUpdated(updatedSubscription, previousAttributes) {
-    console.log('Subscription Updated - Full Details:');
-    console.log(JSON.stringify(updatedSubscription, null, 2));
-    console.log('Previous Attributes:');
-    console.log(JSON.stringify(previousAttributes, null, 2));
-    console.log('- Subscription ID:', updatedSubscription.id);
-    console.log('- Customer:', updatedSubscription.customer);
-    console.log('- Status:', updatedSubscription.status);
-    console.log('- Cancel at period end:', updatedSubscription.cancel_at_period_end);
+    console.log(`Processing subscription update: ${updatedSubscription.id}`);
     
     try {
         // Find the user by Stripe customer ID
