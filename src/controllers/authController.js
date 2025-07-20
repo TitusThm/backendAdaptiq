@@ -67,6 +67,7 @@ export const googleLogin = (req, res) => {
   passport.authenticate("google", { scope: ["email", "profile"] })(req, res);
 };
 
+// function to handle strava login
 export const stravaLogin = (req, res) => {
   passport.authenticate("strava", { scope: ["profile:read_all"] })(req, res);
 };
@@ -85,12 +86,10 @@ export const forgotPasswordController = async (req, res) => {
 
     const result = await forgotPassword({ email });
 
-    // Always return 200 to prevent user enumeration
     res.status(200).json(result);
   } catch (error) {
     console.error("Password reset controller error:", error);
 
-    // Always return success to prevent user enumeration
     res.status(200).json({
       message:
         "If a user with this email exists, they will receive a password reset link.",
@@ -143,6 +142,7 @@ export const resetPasswordController = async (req, res) => {
   }
 };
 
+// controllet to change password
 export const changePasswordController = async (req, res) => {
   try {
     const { newPassword } = req.body;

@@ -14,6 +14,7 @@ export const getUserController = async (req, res) => {
   res.json(user);
 };
 
+// upload profile picturs
 export const uploadProfilePictureController = async (req, res) => {
   console.log("uploadProfilePictureController", req.file);
 
@@ -27,7 +28,7 @@ export const uploadProfilePictureController = async (req, res) => {
 
     const userId = req.user.sub; // Get user ID from JWT token
 
-    // Validate file typex
+    // Validate file types
     if (!req.file.mimetype.startsWith("image/")) {
       return res.status(400).json({
         message: "Only image files are allowed",
@@ -79,6 +80,7 @@ export const uploadProfilePictureController = async (req, res) => {
   }
 };
 
+// delete profile picture
 export const deleteProfilePictureController = async (req, res) => {
   console.log("deleteProfilePictureController called");
 
@@ -145,12 +147,8 @@ export const deleteProfilePictureController = async (req, res) => {
   }
 };
 
+// proxy image controller
 export const proxyImageController = async (req, res) => {
-  console.log("=== PROXY IMAGE CONTROLLER CALLED ===");
-  console.log("Query params:", req.query);
-  console.log("Request URL:", req.url);
-  console.log("Request method:", req.method);
-
   try {
     const { url } = req.query;
 
@@ -241,6 +239,7 @@ export const proxyImageController = async (req, res) => {
     const nodeBuffer = Buffer.from(buffer);
     console.log("Node buffer created, sending response...");
 
+    // return byte string of image
     res.send(nodeBuffer);
     console.log("Response sent successfully");
   } catch (error) {
@@ -261,6 +260,7 @@ export const proxyImageController = async (req, res) => {
   }
 };
 
+// controller to delete user frrom db
 export const deleteUserController = async (req, res) => {
   console.log("deleteUserController called");
 
@@ -281,6 +281,7 @@ export const deleteUserController = async (req, res) => {
   }
 };
 
+// update privacy Controller
 export const updatePrivacyController = async (req, res) => {
   console.log("updatePrivacyController called");
 
@@ -322,6 +323,7 @@ export const updatePrivacyController = async (req, res) => {
   }
 };
 
+// update notificiation setting for automatic reminders
 export const updateNotificationsController = async (req, res) => {
   console.log("updateNotificationsController called");
 
